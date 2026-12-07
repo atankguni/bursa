@@ -47,6 +47,7 @@ from config import settings
 from deps import current_user, require_admin
 from mail import routes as mail_routes
 from market.routes import indices, overview, stocks
+from news import routes as news_routes
 from portfolio.routes import portfolio, watchlist
 from signals import routes as screener_routes
 from system.routes import data_health, meta
@@ -129,6 +130,7 @@ app.include_router(meta.router, dependencies=signed_in)
 app.include_router(stocks.router, dependencies=signed_in)
 app.include_router(watchlist.router, dependencies=signed_in)
 app.include_router(portfolio.router, dependencies=signed_in)
+app.include_router(news_routes.router, dependencies=signed_in)
 app.include_router(screener_routes.router, dependencies=signed_in)
 app.include_router(overview.router, dependencies=signed_in)
 app.include_router(alert_routes.router, dependencies=signed_in)

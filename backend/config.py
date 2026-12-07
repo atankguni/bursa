@@ -70,6 +70,10 @@ class Settings(BaseSettings):
     fundamentals_provider: str = "yahoo"
     base_currency: str = "IDR"
 
+    # News (news/): RSS headlines fetched every 30 minutes, kept this many days.
+    news_enabled: bool = True
+    news_keep_days: int = 120
+
     # Alerts: minimum time before the same alert may fire again.
     alert_cooldown_hours: int = 12
     # Optional Telegram delivery of triggered alerts (backend/.env, never commit).

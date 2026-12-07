@@ -256,6 +256,51 @@ async def get_portfolio(ctx: ToolContext, args: dict[str, Any]) -> object:
 # --------------------------------------------------------------------------- #
 _TICKER = {"type": "string", "description": "IDX code, e.g. BBCA"}
 
+async def _news(ctx: ToolContext, args: dict[str, Any], mine: bool) -> object:
+    """Headlines; `mine` (holdings and watchlist) only from the personal tool, never
+    from the model's arguments."""
+    from datetime import timedelta
+
+    from clock import utcnow
+    from news.models import NewsArticle
+    from news.queries import filtered, scope_tickers, to_items
+    from news.schemas import is_topic
+
+    ticker = None if mine or not args.get("ticker") else _ticker(args["ticker"])
+    raw_topic = str(args.get("topic") or "")
+    topic = raw_topic if is_topic(raw_topic) else None
+    days = int(_float(args, "days") or 14)
+    limit = max(1, min(int(_float(args, "limit") or 10), 20))
+    tickers = {ticker} if ticker else (
+        await scope_tickers(ctx.session, ctx.user_id, "mine") if mine else None
+    )
+    query = filtered(tickers, topic).where(
+        NewsArticle.published_at >= utcnow() - timedelta(days=max(1, min(days, 120)))
+    )
+    rows = list((await ctx.session.execute(
+        query.order_by(NewsArticle.published_at.desc()).limit(limit)
+    )).scalars().all())
+    items = await to_items(ctx.session, rows)
+    return {
+        "note": "Headlines and the news site's short summary only, not full articles.",
+        "articles": [
+            {"title": i.title, "source": i.source_name, "published_at": i.published_at,
+             "url": i.url, "summary": i.summary, "stocks": i.tickers, "topics": i.topics,
+             "ai_reading": i.explanation.model_dump(include={"summary", "effects"})
+             if i.explanation else None}
+            for i in items
+        ],
+    }
+
+
+async def get_news(ctx: ToolContext, args: dict[str, Any]) -> object:
+    return await _news(ctx, args, mine=False)
+
+
+async def get_my_news(ctx: ToolContext, args: dict[str, Any]) -> object:
+    return await _news(ctx, args, mine=True)
+
+
 TOOLS: list[Tool] = [
     Tool(ToolSpec("search_stocks", "Find IDX stocks by code or company name.",
                   {"type": "object", "properties": {
@@ -303,6 +348,25 @@ TOOLS: list[Tool] = [
     Tool(ToolSpec("get_investing_style", "The user's investing style setting "
                   "(investor or trader), which decides how signals are scored.",
                   {"type": "object", "properties": {}}), get_investing_style_tool),
+    Tool(ToolSpec("get_news", "Recent Indonesian business-news headlines (CNBC Indonesia, "
+                  "ANTARA, IDX Channel) with the stocks and topics they mention. Filter by "
+                  "one stock and by topic: "
+                  "results, dividend, rights_issue, buyback, suspension, corporate_action, agm, "
+                  "policy, macro, commodity, global. Cite the source and date.",
+                  {"type": "object", "properties": {
+                      "ticker": _TICKER,
+                      "topic": {"type": "string"},
+                      "days": {"type": "integer", "description": "1-120, default 14"},
+                      "limit": {"type": "integer", "description": "max 20"}}}),
+         get_news),
+    Tool(ToolSpec("get_my_news", "Recent headlines about the stocks the user holds or "
+                  "watches (same fields and filters as get_news, without ticker).",
+                  {"type": "object", "properties": {
+                      "topic": {"type": "string"},
+                      "days": {"type": "integer", "description": "1-120, default 14"},
+                      "limit": {"type": "integer", "description": "max 20"}}}),
+         get_my_news,
+         personal=True),
     Tool(ToolSpec("get_watchlist", "The user's watchlist with price and signal per stock.",
                   {"type": "object", "properties": {}}), get_watchlist, personal=True),
     Tool(ToolSpec("get_portfolio", "The user's holdings, invested amount, market value, "

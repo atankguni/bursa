@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, BellPlus } from 'lucide-react'
-import { useCompany, useRecommendation } from '../hooks'
+import { useCompany, useNews, useRecommendation } from '../hooks'
 import { fmtChange, fmtPct, fmtPrice } from '../lib/format'
 import { useSettings } from '../lib/settings'
 import AlertModal from './AlertModal'
 import BoardBadge from './BoardBadge'
 import CompanyPanel from './CompanyPanel'
 import Modal from './Modal'
+import NewsList from './news/NewsList'
 import RecommendationPanel from './RecommendationPanel'
 import ChartTab, { useChartOptions } from './stock/ChartTab'
 import StockFacts from './stock/StockFacts'
@@ -30,13 +31,14 @@ export interface StockLike {
   board?: string | null
 }
 
-type Tab = 'chart' | 'fundamentals' | 'recommendation' | 'company'
+type Tab = 'chart' | 'fundamentals' | 'recommendation' | 'news' | 'company'
 type CompanyTab = 'overview' | 'board'
 
 const TABS: { value: Tab; label: string }[] = [
   { value: 'chart', label: 'Chart' },
   { value: 'fundamentals', label: 'Fundamentals' },
   { value: 'recommendation', label: 'Signal' },
+  { value: 'news', label: 'News' },
   { value: 'company', label: 'Company' },
 ]
 
@@ -59,6 +61,11 @@ export default function StockDetailModal({
   const chartOptions = useChartOptions()
   const recommendation = useRecommendation(stock.ticker, tab === 'recommendation')
   const company = useCompany(stock.ticker, tab === 'company')
+  // The Signal tab shows the latest 3, the News tab more: one request covers both.
+  const news = useNews(
+    { ticker: stock.ticker, limit: 30 },
+    tab === 'news' || tab === 'recommendation',
+  )
 
   const up = (stock.change ?? stock.change_percent ?? 0) >= 0
   const tone = !settings.colorizeChanges ? 'text-muted' : up ? 'text-bull' : 'text-bear'
@@ -156,6 +163,35 @@ export default function StockDetailModal({
               data={recommendation.data}
               isLoading={recommendation.isLoading}
               isError={recommendation.isError}
+            />
+            {!!news.data?.items.length && (
+              <section className="mt-4">
+                <div className="mb-1 flex items-baseline justify-between">
+                  <h3 className="section-title">Recent news</h3>
+                  <button onClick={() => setTab('news')} className="text-2xs text-accent">
+                    All news
+                  </button>
+                </div>
+                <div className="surface overflow-hidden">
+                  <NewsList
+                    items={news.data.items.slice(0, 3)}
+                    isLoading={false}
+                    empty=""
+                    hideTicker={stock.ticker}
+                  />
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {tab === 'news' && (
+          <div className="surface mt-3 overflow-hidden">
+            <NewsList
+              items={news.data?.items}
+              isLoading={news.isLoading}
+              empty={`No headlines mention ${stock.ticker} in the last few months.`}
+              hideTicker={stock.ticker}
             />
           </div>
         )}

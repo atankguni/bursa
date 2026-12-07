@@ -141,11 +141,19 @@ All admin only.
 | DELETE | `/api/portfolio/notes/{ticker}` | Delete it |
 | GET    | `/api/portfolio/tax-summary?year=` | A year's holdings on 31 December (acquisition cost, year-end value), sales (0.1% final tax) and dividends, for the SPT |
 
+## News
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET    | `/api/news?scope=&ticker=&topic=&source=&q=&with_stocks=&limit=&offset=` | Headlines, newest first, with the stocks and topics matched and the stored AI explanation. `scope`: all, mine (holdings and watchlist), holdings, watchlist; `ticker` narrows to one stock; `with_stocks` keeps only headlines that mention a stock |
+| GET    | `/api/news/sources` | The news sources, with their sites (for credit) |
+| POST   | `/api/news/{id}/explain` | The AI's reading (summary, effect per stock). Stored after the first request; the first one counts as an assistant question. 503 when the AI isn't configured or is busy |
+
 ## Alerts
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET/POST | `/api/alerts` | List / create alert rules (`dividend_soon`: threshold = days before the estimated cum date, default 3) |
+| GET/POST | `/api/alerts` | List / create alert rules (`dividend_soon`: threshold = days before the estimated cum date, default 3; `company_news`: no threshold) |
 | POST   | `/api/alerts/{id}/toggle` | Pause / resume an alert |
 | DELETE | `/api/alerts/{id}` | Delete an alert |
 | GET    | `/api/alerts/events` | Recent triggered alerts |

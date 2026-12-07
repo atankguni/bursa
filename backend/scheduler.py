@@ -18,6 +18,7 @@ Jobs:
   * send_alert_emails             -> alert emails held back by quiet hours (every 15 min)
   * backup_db                     -> compressed SQLite backup, newest BACKUP_KEEP kept (nightly)
   * backup_catch_up               -> a backup when the newest is over a day old (hourly)
+  * sync_news                     -> news headlines from the RSS feeds (every 30 min, 06-22)
 
 The heavy lifting lives in `market.sync` (batched downloads) and
 `market.fundamentals` (per-ticker statements).
@@ -128,6 +129,13 @@ async def catch_up_intraday(period: str = "1d") -> None:
     retention window ("5d"). Not gated on market hours, unlike sync_intraday.
     """
     await sync_batch(await active_tickers(), period=period, interval=INTRADAY_INTERVAL)
+
+
+async def sync_news() -> None:
+    """Headlines from the news feeds, matched to stocks and topics; news alerts."""
+    from news.sync import sync_news as run
+
+    await run()
 
 
 async def sync_idx_listing() -> None:
@@ -309,6 +317,17 @@ def start_scheduler() -> None:
         sync_intraday,
         trigger=CronTrigger(day_of_week="mon-fri", hour="9-15", minute="*/3"),
         id="sync_intraday",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
+
+    # News headlines: every 30 min from 06:00 to 22:00 WIB, and soon after startup.
+    scheduler.add_job(
+        sync_news,
+        trigger=CronTrigger(hour="6-22", minute="*/30"),
+        next_run_time=datetime.now(scheduler.timezone) + timedelta(minutes=1),
+        id="sync_news",
         replace_existing=True,
         max_instances=1,
         coalesce=True,

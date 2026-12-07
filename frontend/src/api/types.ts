@@ -125,3 +125,12 @@ export type AdminSecurityEvent = Schemas['AdminSecurityEventOut']
 export type DataHealth = Schemas['DataHealthOut']
 export type JobHealth = Schemas['JobHealth']
 export type HealthStatus = Schemas['JobsHealth']['status']
+
+// --- News --------------------------------------------------------------------
+export type NewsItem = Schemas['NewsItem']
+export type NewsPage = Schemas['NewsPage']
+export type NewsExplanation = Schemas['Explanation']
+export type NewsSourceInfo = Schemas['SourceOut']
+export type NewsTopic = NewsItem['topics'][number]
+export type NewsSource = NewsItem['source']
+export type NewsScope = 'all' | 'holdings' | 'watchlist' | 'mine'

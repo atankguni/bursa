@@ -1108,6 +1108,65 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/news': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List News
+     * @description Headlines, newest first. `ticker` narrows to one stock (and ignores `scope`);
+     *     `scope` mine = holdings and watchlist.
+     */
+    get: operations['list_news_api_news_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/news/sources': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Sources */
+    get: operations['list_sources_api_news_sources_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/news/{article_id}/explain': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Explain Article
+     * @description The AI's reading of a headline: stored after the first request, so it costs
+     *     one assistant question only the first time anyone asks.
+     */
+    post: operations['explain_article_api_news__article_id__explain_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/portfolio': {
     parameters: {
       query?: never
@@ -1885,7 +1944,12 @@ export interface components {
        * @enum {string}
        */
       type:
-        'price_above' | 'price_below' | 'pct_change' | 'rating_change' | 'dividend_soon'
+        | 'price_above'
+        | 'price_below'
+        | 'pct_change'
+        | 'rating_change'
+        | 'dividend_soon'
+        | 'company_news'
     }
     /** AlertOut */
     AlertOut: {
@@ -1909,7 +1973,12 @@ export interface components {
        * @enum {string}
        */
       type:
-        'price_above' | 'price_below' | 'pct_change' | 'rating_change' | 'dividend_soon'
+        | 'price_above'
+        | 'price_below'
+        | 'pct_change'
+        | 'rating_change'
+        | 'dividend_soon'
+        | 'company_news'
     }
     /**
      * AssistantChatIn
@@ -2551,6 +2620,28 @@ export interface components {
       ticker: string
     }
     /**
+     * Explanation
+     * @description The AI's reading of one article (from its headline and RSS summary only).
+     */
+    Explanation: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /**
+       * Effects
+       * @default []
+       */
+      effects: components['schemas']['StockEffect'][]
+      /** Model */
+      model: string
+      /** Provider */
+      provider: string
+      /** Summary */
+      summary: string
+    }
+    /**
      * FundamentalOut
      * @description One fiscal year of financial figures, converted to IDR (raw units).
      */
@@ -3040,6 +3131,65 @@ export interface components {
     NameIn: {
       /** Name */
       name: string
+    }
+    /** NewsItem */
+    NewsItem: {
+      explanation: components['schemas']['Explanation'] | null
+      /** Id */
+      id: number
+      /**
+       * Published At
+       * Format: date-time
+       */
+      published_at: string
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: 'cnbc' | 'antara' | 'idxchannel'
+      /** Source Name */
+      source_name: string
+      /** Summary */
+      summary: string | null
+      /**
+       * Tickers
+       * @default []
+       */
+      tickers: string[]
+      /** Title */
+      title: string
+      /**
+       * Topics
+       * @default []
+       */
+      topics: (
+        | 'results'
+        | 'dividend'
+        | 'rights_issue'
+        | 'buyback'
+        | 'suspension'
+        | 'corporate_action'
+        | 'agm'
+        | 'policy'
+        | 'macro'
+        | 'commodity'
+        | 'global'
+      )[]
+      /** Url */
+      url: string
+    }
+    /** NewsPage */
+    NewsPage: {
+      /** Items */
+      items: components['schemas']['NewsItem'][]
+      /** Last Fetched At */
+      last_fetched_at: string | null
+      /** Limit */
+      limit: number
+      /** Offset */
+      offset: number
+      /** Total */
+      total: number
     }
     /**
      * NotificationStatusOut
@@ -3689,6 +3839,18 @@ export interface components {
        */
       last_seen_at: string
     }
+    /** SourceOut */
+    SourceOut: {
+      /** Name */
+      name: string
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: 'cnbc' | 'antara' | 'idxchannel'
+      /** Url */
+      url: string
+    }
     /** SplitOut */
     SplitOut: {
       /**
@@ -3742,6 +3904,18 @@ export interface components {
       stocks_tracked: number
       /** Timezone */
       timezone: string
+    }
+    /** StockEffect */
+    StockEffect: {
+      /**
+       * Effect
+       * @enum {string}
+       */
+      effect: 'positive' | 'negative' | 'mixed' | 'unclear'
+      /** Ticker */
+      ticker: string
+      /** Why */
+      why: string
     }
     /**
      * StockHistory
@@ -6064,6 +6238,110 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['MarketOverviewOut']
+        }
+      }
+    }
+  }
+  list_news_api_news_get: {
+    parameters: {
+      query?: {
+        scope?: 'all' | 'holdings' | 'watchlist' | 'mine'
+        ticker?: string | null
+        topic?:
+          | (
+              | 'results'
+              | 'dividend'
+              | 'rights_issue'
+              | 'buyback'
+              | 'suspension'
+              | 'corporate_action'
+              | 'agm'
+              | 'policy'
+              | 'macro'
+              | 'commodity'
+              | 'global'
+            )
+          | null
+        source?: ('cnbc' | 'antara' | 'idxchannel') | null
+        q?: string | null
+        /** @description Only headlines that mention an IDX stock */
+        with_stocks?: boolean
+        limit?: number
+        offset?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NewsPage']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  list_sources_api_news_sources_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SourceOut'][]
+        }
+      }
+    }
+  }
+  explain_article_api_news__article_id__explain_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        article_id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Explanation']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
         }
       }
     }

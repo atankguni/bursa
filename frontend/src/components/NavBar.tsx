@@ -7,6 +7,7 @@ import {
   Globe,
   LayoutGrid,
   List,
+  Newspaper,
   Search,
   Star,
   X,
@@ -24,6 +25,7 @@ const SECTIONS: { to: string; label: string; icon: LucideIcon; end: boolean }[] 
   { to: '/watchlist', label: 'Watchlist', icon: Star, end: false },
   { to: '/portfolio', label: 'Portfolio', icon: Briefcase, end: false },
   { to: '/screener', label: 'Screener', icon: Filter, end: false },
+  { to: '/news', label: 'News', icon: Newspaper, end: false },
   { to: '/market', label: 'Market', icon: Globe, end: false },
   { to: '/browse', label: 'Browse', icon: List, end: false },
 ]
@@ -102,7 +104,7 @@ export default function NavBar() {
 
       <nav
         aria-label="Sections"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-panel/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden print:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-line bg-panel/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden print:hidden"
       >
         {SECTIONS.map(({ to, label, icon: Icon, end }) => (
           <NavLink

@@ -19,6 +19,9 @@ AlertType = Literal[
     "price_above", "price_below", "pct_change", "rating_change",
     # Expected dividend: threshold = days ahead of the (estimated) cum date, default 3.
     "dividend_soon",
+    # A headline about a company event (results, dividend, rights issue, buyback,
+    # suspension, corporate action, AGM) mentions the stock (news/sync.py).
+    "company_news",
 ]
 
 

@@ -7,6 +7,7 @@ export const ALERT_TYPES: { value: AlertType; label: string }[] = [
   { value: 'pct_change', label: '% change ≥' },
   { value: 'rating_change', label: 'Signal change' },
   { value: 'dividend_soon', label: 'Dividend coming up' },
+  { value: 'company_news', label: 'Company news' },
 ]
 
 /** Conditions that need a number (a price, or a % move). */

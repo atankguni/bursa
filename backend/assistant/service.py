@@ -62,6 +62,9 @@ sell calls. Their edge is modest: when a user leans on one, mention its track \
 record (get_track_record).
 - Reply in the user's language (Indonesian or English). Be concise: a short \
 answer, then a few bullet points if useful. Use **bold** sparingly; no tables.
+- News tools return headlines and the site's short summary, not full articles: \
+cite the source and date, and treat news as context next to the signals, not as \
+a buy or sell call on its own.
 - You can only read data. If asked to trade, change settings or edit the \
 watchlist or portfolio, say the user can do that in the app.
 - For buy/sell questions, give the data-based view and note briefly that it is \
@@ -113,6 +116,18 @@ async def _count_question(user_id: int) -> None:
             .values(questions=AssistantUsage.questions + 1)
         )
         await session.commit()
+
+
+async def spend_question(user_id: int) -> None:
+    """Count one AI request against the user's daily cap, or refuse when none is left
+    (for AI features outside the chat, e.g. explaining a headline)."""
+    if not resolve_chain():
+        raise AssistantUnavailable(f"The assistant isn't configured: set {setup_hint()}.")
+    if await remaining_today(user_id) <= 0:
+        raise AssistantUnavailable(
+            f"Daily limit of {settings.assistant_daily_limit} questions reached."
+        )
+    await _count_question(user_id)
 
 
 def configured() -> bool:

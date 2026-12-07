@@ -231,3 +231,57 @@ async def evaluate_alerts() -> int:
 
         await send_alert_emails()
     return created
+
+
+async def record_news_alerts(mentions: list[tuple[str, str]]) -> int:
+    """`company_news` alerts for fresh headlines: `mentions` are (ticker, title) of
+    company-event articles stored just now. One event per alert and headline, at
+    most 3 per alert per run (a busy news day mustn't flood the bell)."""
+    if not mentions:
+        return 0
+    by_ticker: dict[str, list[str]] = {}
+    for ticker, title in mentions:
+        by_ticker.setdefault(ticker, []).append(title)
+    async with AsyncSessionLocal() as session:
+        alerts = (
+            await session.execute(
+                select(Alert).where(
+                    Alert.active.is_(True),
+                    Alert.type == "company_news",
+                    Alert.ticker.in_(sorted(by_ticker)),
+                )
+            )
+        ).scalars().all()
+        if not alerts:
+            return 0
+        user_ids = {a.user_id for a in alerts}
+        admins = set((
+            await session.execute(
+                select(User.id).where(User.id.in_(user_ids), User.role == "admin")
+            )
+        ).scalars().all())
+        emailed: set[int] = set()
+        if mail.configured():
+            wants = await alert_email_settings(session, user_ids)
+            emailed = {uid for uid, (on, _) in wants.items() if on}
+        now = utcnow()
+        outbox: list[str] = []
+        created = 0
+        for a in alerts:
+            for title in by_ticker[a.ticker][:3]:
+                message = f"{a.ticker} news: {title}"[:255]
+                session.add(AlertEvent(user_id=a.user_id, alert_id=a.id, ticker=a.ticker,
+                                       triggered_at=now, value=None, message=message,
+                                       email_pending=a.user_id in emailed))
+                created += 1
+                if a.user_id in admins:
+                    outbox.append(message)
+            a.last_triggered_at = now
+        await session.commit()
+    log.info("News alerts: %d event(s) created", created)
+    for message in outbox:
+        await send_quietly(f"📰 Bursa: {message}")
+    from alerts.emails import send_alert_emails
+
+    await send_alert_emails()
+    return created

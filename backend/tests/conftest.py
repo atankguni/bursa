@@ -151,4 +151,11 @@ async def _no_network(monkeypatch):
 
     for name in ("download", "Ticker", "Search"):
         monkeypatch.setattr(yf, name, blocked)
+
+    import news.feeds
+
+    def no_feeds(*args, **kwargs):
+        raise AssertionError("test tried to fetch a news feed")
+
+    monkeypatch.setattr(news.feeds, "_download", no_feeds)
     yield

@@ -247,6 +247,15 @@ an adapter and register it in `market/providers/registry.py`.
 `intraday_max_symbols` and `search_cache_seconds` in `backend/config.py`. See
 [Architecture](architecture.md#architecture--rate-limiting) for how they interact.
 
+## News
+
+| Setting | Default | Meaning |
+|---------|---------|---------|
+| `NEWS_ENABLED` | `true` | Fetch headlines from the news feeds (worker, every 30 minutes 06:00-22:00) |
+| `NEWS_KEEP_DAYS` | `120` | Headlines older than this are deleted |
+
+The feeds are listed in `backend/news/feeds.py`.
+
 ## AI assistant (optional)
 
 Put your key in `backend/.env`:

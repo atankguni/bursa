@@ -10,6 +10,7 @@ feature, in `<feature>/models.py`:
              per-stock sync state
   signals    rating snapshots (the live track record)
   portfolio  watchlist, transactions
+  news       headlines from RSS feeds and the stocks they mention
   alerts     alerts, alert events, last-seen ratings
   assistant  chats, messages, daily usage
   system     the worker's heartbeat, scheduled jobs, worker tasks, data versions
@@ -32,6 +33,7 @@ from alerts import models as alerts
 from assistant import models as assistant
 from database import Base
 from market import models as market
+from news import models as news
 from portfolio import models as portfolio
 from signals import models as signals
 from system import models as system
@@ -40,5 +42,6 @@ from system import models as system
 metadata = Base.metadata
 
 __all__ = [
-    "accounts", "alerts", "assistant", "market", "metadata", "portfolio", "signals", "system",
+    "accounts", "alerts", "assistant", "market", "metadata", "news", "portfolio", "signals",
+    "system",
 ]

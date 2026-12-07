@@ -176,7 +176,8 @@ backtest (see [Development](development.md#signal-backtest)).
     received and the next 6 expected, as a bar chart.
   - An **expected dividend calendar**, projected from last year's ex-dates.
   - Holdings are **split-adjusted** automatically.
-- **Alerts**: price-above/below, %-change, signal-change and **dividend coming up** rules
+- **Alerts**: price-above/below, %-change, signal-change, **dividend coming up** and
+  **company news** (see News) rules
   with in-app notifications (navbar bell) and optional **Telegram** delivery (admins'
   alerts). Rules are evaluated after each market sync. A dividend reminder fires once,
   N days (default 3) before the estimated **cum date** (the last day to buy and still get
@@ -194,6 +195,31 @@ backtest (see [Development](development.md#signal-backtest)).
   "Saved" message. Deleting one (or removing a stock from the watchlist) takes effect at
   once with **Undo** for 6 seconds; the delete reaches the server after that, or straight
   away if you close the tab.
+
+## News
+
+- **News** page: business headlines from **CNBC Indonesia**, **ANTARA** and **IDX
+  Channel** (their RSS feeds), fetched by the worker every 30 minutes (06:00-22:00 WIB) and
+  kept 120 days. Only the headline, link, time and the feed's short summary are stored;
+  the title links to the full story on the source's site.
+- Each headline is matched to **IDX stocks** (the code in capitals, the company name, or a
+  common short name like BRI, Telkom, Antam; codes that are ordinary words, like EMAS or
+  BUMI, need context such as "saham EMAS" or "(EMAS)") and to **topics**: company events
+  (results, dividend, rights issue, buyback, suspension, corporate action, AGM), policy,
+  economy, commodities and global events.
+- Filters: all news (optionally **IDX stocks only**), **my stocks** (holdings and watchlist),
+  holdings, watchlist; topic, source and search. Stock codes open the stock.
+- **Explain** asks the AI what a headline means: a short summary in English (Indonesian
+  terms kept) and, per stock mentioned, the likely effect (positive / negative / mixed /
+  unclear) with a reason. It reads only the headline and summary, says so, and is
+  context, not a buy or sell call. Made once per headline and then shown to everyone, so
+  it uses one assistant question only the first time.
+- The stock pop-up has a **News** tab, and its **Signal** tab shows the 3 latest headlines
+  next to the rating.
+- **Company news** alerts: a headline about a company event mentions the stock (at most 3
+  per alert per fetch; old stories resurfacing in a feed don't alert).
+- The assistant can read the news (`get_news`; `get_my_news` for your stocks when personal
+  data is on) and is told to cite source and date and to treat news as context.
 
 ## Assistant and tools
 

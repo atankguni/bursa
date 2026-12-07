@@ -30,6 +30,7 @@ bursa/
 │   │                      #   providers + sync, tickers, holidays, IDX site/listing
 │   ├── signals/           # recommendation ratings, screener (+ Sync all), track record, valuation
 │   ├── portfolio/         # transactions, holdings, risk, dividend calendar, watchlist
+│   ├── news/              # RSS headlines, stock/topic matching, AI explanations, news alerts
 │   ├── alerts/            # alerts, rating changes, Telegram, the email digest
 │   ├── assistant/         # AI assistant: provider adapters, read-only tools, chats
 │   ├── mail/              # email: provider adapters (SMTP, Resend), service, HTML layout
