@@ -1208,6 +1208,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/news/themes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Themes
+     * @description The parts of the market policy news is tagged with, and the stocks in each
+     *     (fixed rules, news/policy.py).
+     */
+    get: operations['list_themes_api_news_themes_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/news/{article_id}/explain': {
     parameters: {
       query?: never
@@ -2754,6 +2775,7 @@ export interface components {
       effects: components['schemas']['StockEffect'][]
       /** Model */
       model: string
+      policy: components['schemas']['PolicyReading'] | null
       /** Provider */
       provider: string
       /** Summary */
@@ -3351,6 +3373,20 @@ export interface components {
       /** Id */
       id: number
       /**
+       * Policy Kinds
+       * @default []
+       */
+      policy_kinds: (
+        | 'export'
+        | 'tax'
+        | 'subsidy'
+        | 'royalty'
+        | 'trade'
+        | 'price'
+        | 'permit'
+        | 'market_rule'
+      )[]
+      /**
        * Published At
        * Format: date-time
        */
@@ -3364,6 +3400,11 @@ export interface components {
       source_name: string
       /** Summary */
       summary: string | null
+      /**
+       * Themes
+       * @default []
+       */
+      themes: string[]
       /**
        * Tickers
        * @default []
@@ -3454,6 +3495,27 @@ export interface components {
        * @enum {string}
        */
       role: 'user' | 'admin'
+    }
+    /**
+     * PolicyReading
+     * @description For a policy headline: what changed, when, and who gains or loses. Gains and
+     *     losses only name the groups and stocks Bursa linked to the headline.
+     */
+    PolicyReading: {
+      /**
+       * Gains
+       * @default []
+       */
+      gains: string[]
+      /**
+       * Loses
+       * @default []
+       */
+      loses: string[]
+      /** Starts */
+      starts: string | null
+      /** What Changed */
+      what_changed: string
     }
     /** PortfolioOut */
     PortfolioOut: {
@@ -4367,6 +4429,18 @@ export interface components {
       realized_pl: number
       /** Sales Tax */
       sales_tax: number
+    }
+    /**
+     * ThemeOut
+     * @description A part of the market policy news can touch, and the stocks in it.
+     */
+    ThemeOut: {
+      /** Code */
+      code: string
+      /** Label */
+      label: string
+      /** Tickers */
+      tickers: string[]
     }
     /** TickerIssue */
     TickerIssue: {
@@ -6616,6 +6690,24 @@ export interface operations {
         with_stocks?: boolean
         /** @description Mentions a stock in it */
         sector?: string | null
+        /** @description Only government policy and regulation */
+        policy?: boolean
+        policy_kind?:
+          | (
+              | 'export'
+              | 'tax'
+              | 'subsidy'
+              | 'royalty'
+              | 'trade'
+              | 'price'
+              | 'permit'
+              | 'market_rule'
+            )
+          | null
+        /** @description A code from /themes */
+        theme?: string | null
+        /** @description Policy headlines for this stock: about its themes or naming it */
+        affects?: string | null
         limit?: number
         offset?: number
       }
@@ -6661,6 +6753,26 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['SourceOut'][]
+        }
+      }
+    }
+  }
+  list_themes_api_news_themes_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ThemeOut'][]
         }
       }
     }

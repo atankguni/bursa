@@ -1,7 +1,10 @@
-/** News: Indonesian business headlines, matched to stocks and topics. */
+/** News: Indonesian business headlines matched to stocks and topics, and the
+ * policy timeline. */
 import { useState } from 'react'
 import type { NewsScope, NewsTopic } from '../api'
 import NewsList, { TOPIC_LABELS } from '../components/news/NewsList'
+import PolicyTimeline from '../components/news/PolicyTimeline'
+import SubTabs from '../components/SubTabs'
 import Pagination from '../components/Pagination'
 import PageHeader from '../components/ui/PageHeader'
 import { useNews, useNewsSources } from '../hooks'
@@ -31,7 +34,30 @@ const SECTORS = [
 ]
 const TOPICS = Object.keys(TOPIC_LABELS).filter((t): t is NewsTopic => t in TOPIC_LABELS)
 
+type View = 'headlines' | 'policy'
+const VIEWS: { value: View; label: string }[] = [
+  { value: 'headlines', label: 'Headlines' },
+  { value: 'policy', label: 'Policy timeline' },
+]
+
 export default function News() {
+  const [raw, setView] = useStoredState<string>('news.view', 'headlines', isString)
+  const view = VIEWS.find((v) => v.value === raw)?.value ?? 'headlines'
+  return (
+    <div className="page">
+      <PageHeader
+        title="News"
+        subtitle="Business headlines matched to IDX stocks, topics and government policy"
+      />
+      <div className="mb-4">
+        <SubTabs options={VIEWS} value={view} onChange={setView} />
+      </div>
+      {view === 'policy' ? <PolicyTimeline /> : <Headlines />}
+    </div>
+  )
+}
+
+function Headlines() {
   const [scopeRaw, setScope] = useStoredState<string>('news.scope', 'all', isString)
   const scope = SCOPES.find((s) => s.value === scopeRaw)?.value ?? 'all'
   const [stocksOnly, setStocksOnly] = useStoredState('news.stocksOnly', true, isBool)
@@ -59,16 +85,7 @@ export default function News() {
     }
 
   return (
-    <div className="page">
-      <PageHeader
-        title="News"
-        subtitle={
-          <>
-            Business headlines matched to IDX stocks and topics
-            {data?.last_fetched_at && ` · updated ${fmtTimeAgo(data.last_fetched_at)}`}
-          </>
-        }
-      />
+    <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div role="radiogroup" aria-label="Which stocks" className="segmented">
           {SCOPES.map((s) => (
@@ -139,6 +156,11 @@ export default function News() {
           aria-label="Search headlines"
           className="input input-sm w-48"
         />
+        {data?.last_fetched_at && (
+          <span className="text-2xs text-subtle">
+            Updated {fmtTimeAgo(data.last_fetched_at)}
+          </span>
+        )}
       </div>
       <section className="surface overflow-hidden">
         <NewsList
@@ -179,6 +201,6 @@ export default function News() {
           />
         )}
       </div>
-    </div>
+    </>
   )
 }

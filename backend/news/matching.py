@@ -93,13 +93,14 @@ TOPIC_KEYWORDS: dict[str, tuple[str, ...]] = {
 }
 
 
-def _pattern(keyword: str) -> re.Pattern[str]:
+def keyword_pattern(keyword: str) -> re.Pattern[str]:
+    """A whole-word match; keywords in capitals match only in capitals."""
     flags = 0 if keyword.isupper() else re.IGNORECASE
     return re.compile(rf"(?<![\w-]){re.escape(keyword)}(?![\w-])", flags)
 
 
 _TOPIC_PATTERNS: dict[str, list[re.Pattern[str]]] = {
-    topic: [_pattern(k) for k in words] for topic, words in TOPIC_KEYWORDS.items()
+    topic: [keyword_pattern(k) for k in words] for topic, words in TOPIC_KEYWORDS.items()
 }
 
 
@@ -128,7 +129,7 @@ class StockMatcher:
                 patterns.append((code, re.compile(rf"\b{re.escape(core)}\b", re.I)))
         for alias, code in ALIASES.items():
             if code in self.codes:
-                patterns.append((code, _pattern(alias)))
+                patterns.append((code, keyword_pattern(alias)))
         self._names = patterns
 
     def tickers(self, text: str) -> list[str]:

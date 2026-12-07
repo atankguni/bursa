@@ -11,10 +11,12 @@ import {
   fetchStock,
   type NewsExplanation,
   type NewsItem,
+  type NewsPolicyKind,
   type NewsTopic,
   type Stock,
 } from '../../api'
 import { errorMessage } from '../../api/client'
+import { useNewsThemes } from '../../hooks'
 import { fmtShortDateTime, fmtTimeAgo } from '../../lib/format'
 import { useToast } from '../../lib/toast'
 import EmptyState from '../ui/EmptyState'
@@ -35,6 +37,17 @@ export const TOPIC_LABELS: Record<NewsTopic, string> = {
   macro: 'Economy',
   commodity: 'Commodities',
   global: 'Global',
+}
+
+export const POLICY_KIND_LABELS: Record<NewsPolicyKind, string> = {
+  export: 'Export rules',
+  tax: 'Tax and excise',
+  subsidy: 'Subsidies and incentives',
+  royalty: 'Royalties and DMO',
+  trade: 'Import rules and tariffs',
+  price: 'Price controls',
+  permit: 'Permits and quotas',
+  market_rule: 'OJK / IDX rules',
 }
 
 const COMPANY_EVENTS: NewsTopic[] = [
@@ -61,6 +74,26 @@ function Reading({ data }: { data: NewsExplanation }) {
         <Sparkles size={12} /> AI reading of the headline and summary
       </p>
       <p className="text-ink">{data.summary}</p>
+      {data.policy && (
+        <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
+          <dt className="text-subtle">What changed</dt>
+          <dd className="text-ink">{data.policy.what_changed}</dd>
+          <dt className="text-subtle">Starts</dt>
+          <dd className="text-ink">{data.policy.starts ?? 'Not stated in the news'}</dd>
+          {data.policy.gains.length > 0 && (
+            <>
+              <dt className="text-subtle">Gains</dt>
+              <dd className="text-bull">{data.policy.gains.join(', ')}</dd>
+            </>
+          )}
+          {data.policy.loses.length > 0 && (
+            <>
+              <dt className="text-subtle">Loses</dt>
+              <dd className="text-bear">{data.policy.loses.join(', ')}</dd>
+            </>
+          )}
+        </dl>
+      )}
       {data.effects.length > 0 && (
         <ul className="mt-1.5 space-y-0.5">
           {data.effects.map((e) => (
@@ -101,6 +134,8 @@ function Article({
     onError: (e) => toast(errorMessage(e, "Couldn't explain this headline."), 'error'),
   })
   const event = item.topics.some((t) => COMPANY_EVENTS.includes(t))
+  const themes = useNewsThemes().data
+  const themeLabel = (code: string) => themes?.find((t) => t.code === code)?.label ?? code
   const tickers = item.tickers.filter((t) => t !== hideTicker)
 
   return (
@@ -115,6 +150,14 @@ function Article({
             Company event
           </span>
         )}
+        {item.policy_kinds.map((k) => (
+          <span
+            key={k}
+            className="rounded-xs bg-amber-500/15 px-1.5 py-px font-medium text-amber-700 dark:text-amber-400"
+          >
+            Policy · {POLICY_KIND_LABELS[k]}
+          </span>
+        ))}
       </div>
       <a
         href={item.url}
@@ -144,6 +187,11 @@ function Article({
         {item.topics.map((t) => (
           <span key={t} className="text-2xs text-subtle">
             #{TOPIC_LABELS[t]}
+          </span>
+        ))}
+        {item.themes.map((t) => (
+          <span key={t} className="text-2xs text-subtle">
+            · {themeLabel(t)}
           </span>
         ))}
         {!reading && (

@@ -3,9 +3,11 @@ import { api } from './client'
 import type {
   NewsExplanation,
   NewsPage,
+  NewsPolicyKind,
   NewsScope,
   NewsSource,
   NewsSourceInfo,
+  NewsTheme,
   NewsTopic,
 } from './types'
 
@@ -19,6 +21,13 @@ export interface NewsFilters {
   with_stocks?: boolean | undefined
   /** Headlines that mention a stock in this sector (e.g. "Energy"). */
   sector?: string | undefined
+  /** Only government policy and regulation. */
+  policy?: boolean | undefined
+  policy_kind?: NewsPolicyKind | undefined
+  /** A theme code (fetchNewsThemes). */
+  theme?: string | undefined
+  /** Policy headlines for this stock: about its themes, or naming it. */
+  affects?: string | undefined
   limit?: number
   offset?: number
 }
@@ -28,6 +37,12 @@ export async function fetchNews(filters: NewsFilters): Promise<NewsPage> {
     Object.entries(filters).filter(([, v]) => v !== undefined && v !== ''),
   )
   const { data } = await api.get<NewsPage>('/api/news', { params })
+  return data
+}
+
+/** The parts of the market policy news is tagged with, and their stocks. */
+export async function fetchNewsThemes(): Promise<NewsTheme[]> {
+  const { data } = await api.get<NewsTheme[]>('/api/news/themes')
   return data
 }
 

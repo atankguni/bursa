@@ -8,11 +8,22 @@ as API items. Shared by the API and the assistant's news tool.
 from sqlalchemy import Select, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from market.models import StockProfile
+from market.models import Stock, StockProfile
 from news.feeds import SOURCES
 from news.matching import split_topics
 from news.models import NewsArticle, NewsMention
-from news.schemas import Explanation, NewsItem, NewsSource, Scope, Topic, is_topic
+from news.policy import BY_THEME, themes_for
+from news.schemas import (
+    Explanation,
+    NewsItem,
+    NewsSource,
+    PolicyKind,
+    Scope,
+    ThemeOut,
+    Topic,
+    is_kind,
+    is_topic,
+)
 from portfolio.holdings import build_portfolio
 from portfolio.models import Watchlist
 
@@ -59,6 +70,8 @@ async def to_items(session: AsyncSession, rows: list[NewsArticle]) -> list[NewsI
             published_at=a.published_at,
             tickers=mentions.get(a.id, []),
             topics=[t for t in split_topics(a.topics) if is_topic(t)],
+            policy_kinds=[k for k in split_topics(a.policy_kinds) if is_kind(k)],
+            themes=[t for t in split_topics(a.themes or ",") if t in BY_THEME],
             explanation=Explanation.model_validate(a.explanation) if a.explanation else None,
         )
         for a in rows
@@ -72,8 +85,17 @@ def filtered(
     q: str | None = None,
     with_stocks: bool = False,
     sector: str | None = None,
+    policy: bool = False,
+    policy_kind: PolicyKind | None = None,
+    theme: str | None = None,
 ) -> Select[NewsArticle]:
     query = select(NewsArticle)
+    if policy or policy_kind:
+        query = query.where(NewsArticle.policy_kinds != ",")
+    if policy_kind:
+        query = query.where(NewsArticle.policy_kinds.like(f"%,{policy_kind},%"))
+    if theme:
+        query = query.where(NewsArticle.themes.like(f"%,{theme},%"))
     if sector:
         query = query.where(NewsArticle.id.in_(
             select(NewsMention.article_id)
@@ -94,3 +116,34 @@ def filtered(
         like = f"%{q.strip()}%"
         query = query.where(or_(NewsArticle.title.ilike(like), NewsArticle.summary.ilike(like)))
     return query
+
+
+async def _profiles(session: AsyncSession) -> list[tuple[str, str | None, str | None]]:
+    rows = await session.execute(
+        select(Stock.ticker, StockProfile.sector, StockProfile.industry)
+        .outerjoin(StockProfile, StockProfile.ticker == Stock.ticker)
+    )
+    return [(t, s, i) for t, s, i in rows.all()]
+
+
+async def themes_with_stocks(session: AsyncSession) -> list[ThemeOut]:
+    members: dict[str, list[str]] = {code: [] for code in BY_THEME}
+    for ticker, sector, industry in await _profiles(session):
+        for code in themes_for(ticker, sector, industry):
+            members[code].append(ticker)
+    return [ThemeOut(code=t.code, label=t.label, tickers=sorted(members[t.code]))
+            for t in BY_THEME.values()]
+
+
+async def stock_themes(session: AsyncSession, ticker: str) -> list[str]:
+    profile = await session.get(StockProfile, ticker)
+    return themes_for(ticker, profile.sector if profile else None,
+                      profile.industry if profile else None)
+
+
+def affecting(query: Select[NewsArticle], ticker: str, themes: list[str]) -> Select[NewsArticle]:
+    """Policy headlines for a stock: about one of its themes, or naming it."""
+    return query.where(NewsArticle.policy_kinds != ",").where(or_(
+        NewsArticle.id.in_(select(NewsMention.article_id).where(NewsMention.ticker == ticker)),
+        *(NewsArticle.themes.like(f"%,{t},%") for t in themes),
+    ))

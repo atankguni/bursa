@@ -15,9 +15,27 @@ from deps import current_user, get_session
 from market.models import Stock
 from news.explain import explain
 from news.feeds import SOURCES
+from news.matching import split_topics
 from news.models import NewsArticle, NewsMention
-from news.queries import filtered, scope_tickers, to_items
-from news.schemas import Explanation, NewsPage, NewsSource, Scope, SourceOut, Topic
+from news.policy import BY_THEME, is_theme
+from news.queries import (
+    affecting,
+    filtered,
+    scope_tickers,
+    stock_themes,
+    themes_with_stocks,
+    to_items,
+)
+from news.schemas import (
+    Explanation,
+    NewsPage,
+    NewsSource,
+    PolicyKind,
+    Scope,
+    SourceOut,
+    ThemeOut,
+    Topic,
+)
 from schemas import stock_code
 
 router = APIRouter(prefix="/api/news", tags=["news"])
@@ -32,6 +50,12 @@ async def list_news(
     q: str | None = Query(None, max_length=60),
     with_stocks: bool = Query(False, description="Only headlines that mention an IDX stock"),
     sector: str | None = Query(None, max_length=64, description="Mentions a stock in it"),
+    policy: bool = Query(False, description="Only government policy and regulation"),
+    policy_kind: PolicyKind | None = None,
+    theme: str | None = Query(None, max_length=24, description="A code from /themes"),
+    affects: str | None = Query(
+        None, max_length=12,
+        description="Policy headlines for this stock: about its themes or naming it"),
     limit: int = Query(30, ge=1, le=100),
     offset: int = Query(0, ge=0),
     session: AsyncSession = Depends(get_session),
@@ -39,8 +63,13 @@ async def list_news(
 ) -> NewsPage:
     """Headlines, newest first. `ticker` narrows to one stock (and ignores `scope`);
     `scope` mine = holdings and watchlist."""
+    if theme is not None and not is_theme(theme):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Unknown theme: {theme}")
     tickers = {stock_code(ticker)} if ticker else await scope_tickers(session, user.id, scope)
-    query = filtered(tickers, topic, source, q, with_stocks, sector)
+    query = filtered(tickers, topic, source, q, with_stocks, sector, policy, policy_kind, theme)
+    if affects:
+        code = stock_code(affects)
+        query = affecting(query, code, await stock_themes(session, code))
     total = (
         await session.execute(select(func.count()).select_from(query.subquery()))
     ).scalar_one()
@@ -53,6 +82,13 @@ async def list_news(
     last = (await session.execute(select(func.max(NewsArticle.fetched_at)))).scalar_one()
     return NewsPage(items=await to_items(session, rows), total=total, limit=limit,
                     offset=offset, last_fetched_at=last)
+
+
+@router.get("/themes", response_model=list[ThemeOut])
+async def list_themes(session: AsyncSession = Depends(get_session)) -> list[ThemeOut]:
+    """The parts of the market policy news is tagged with, and the stocks in each
+    (fixed rules, news/policy.py)."""
+    return await themes_with_stocks(session)
 
 
 @router.get("/sources", response_model=list[SourceOut])
@@ -71,7 +107,10 @@ async def explain_article(
     article = await session.get(NewsArticle, article_id)
     if article is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found")
-    if article.explanation:
+    is_policy = article.policy_kinds != ","
+    # Stored explanations are reused; one made before policy readings existed
+    # (no "policy" key) is made again once for a policy headline.
+    if article.explanation and (not is_policy or "policy" in article.explanation):
         return Explanation.model_validate(article.explanation)
     names = dict((
         await session.execute(
@@ -82,7 +121,9 @@ async def explain_article(
     ).tuples().all())
     try:
         await spend_question(user.id)
-        result = await explain(article, names)
+        groups = [BY_THEME[t].label for t in split_topics(article.themes or ",")
+                  if t in BY_THEME] if is_policy else None
+        result = await explain(article, names, groups)
     except AssistantUnavailable as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
     article.explanation = result.model_dump(mode="json")

@@ -24,7 +24,7 @@ from assistant.service import AssistantUnavailable
 from clock import utcnow
 from news.feeds import SOURCES
 from news.models import NewsArticle
-from news.schemas import Effect, Explanation, StockEffect
+from news.schemas import Effect, Explanation, PolicyReading, StockEffect
 
 log = logging.getLogger("bursa.news")
 
@@ -45,21 +45,34 @@ price, judged only from this news. why: one sentence.
 summary is too thin to judge, say so and use "unclear".
 - This is context, not a buy or sell call."""
 
+POLICY = """
+
+This headline reports a government policy or regulation. Add to the JSON:
+"policy": {"what_changed": "...", "starts": "...", "gains": ["..."], "loses": ["..."]}
+- what_changed: one sentence, the rule itself (who decided, what it does).
+- starts: when it takes effect, as the news says it ("1 January 2027"); null if \
+the headline and summary don't say. Never guess a date.
+- gains / loses: names from the "Groups" and "Stocks" lists only, exactly as \
+written there; leave a list empty when the news doesn't support it."""
+
 _EFFECTS: dict[str, Effect] = {
     "positive": "positive", "negative": "negative", "mixed": "mixed", "unclear": "unclear",
 }
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
 
 
-def prompt(article: NewsArticle, tickers: dict[str, str]) -> str:
+def prompt(article: NewsArticle, tickers: dict[str, str], groups: list[str] | None = None) -> str:
     stocks = "\n".join(f"- {t}: {name}" for t, name in sorted(tickers.items())) or "- (none)"
-    return (
+    text = (
         f"Source: {SOURCES[article.source][0]}\n"
         f"Published: {article.published_at:%d %b %Y %H:%M} UTC\n"
         f"Headline: {article.title}\n"
         f"Summary: {article.summary or '(none)'}\n"
         f"Stocks:\n{stocks}"
     )
+    if groups is not None:
+        text += "\nGroups:\n" + ("\n".join(f"- {g}" for g in groups) or "- (none)")
+    return text
 
 
 class _Effect(BaseModel):
@@ -70,15 +83,54 @@ class _Effect(BaseModel):
     why: str = ""
 
 
+class PolicyDraft(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    what_changed: str = ""
+    starts: str | None = None
+    gains: list[str] = []
+    loses: list[str] = []
+
+
 class _Reply(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     summary: str = ""
     effects: list[_Effect] = []
+    policy: PolicyDraft | None = None
 
 
-def read_reply(text: str, tickers: set[str]) -> tuple[str, list[StockEffect]]:
-    """The model's JSON, checked: effects only for the given stocks, known values.
+_NOT_STATED = {"", "null", "none", "unknown", "not stated", "n/a", "-"}
+
+
+def read_policy(raw: PolicyDraft | None, allowed: list[str]) -> PolicyReading | None:
+    """The policy part, checked: gains and losses only from `allowed` (the groups
+    and stocks given), in their own spelling; no reading without what changed."""
+    if raw is None or not raw.what_changed.strip():
+        return None
+    canon = {a.casefold(): a for a in allowed}
+
+    def keep(names: list[str]) -> list[str]:
+        out: list[str] = []
+        for n in names:
+            found = canon.get(n.strip().casefold())
+            if found and found not in out:
+                out.append(found)
+        return out[:8]
+
+    starts = (raw.starts or "").strip()
+    return PolicyReading(
+        what_changed=raw.what_changed.strip()[:300],
+        starts=None if starts.casefold() in _NOT_STATED else starts[:80],
+        gains=keep(raw.gains), loses=keep(raw.loses),
+    )
+
+
+def read_reply(
+    text: str, tickers: set[str], groups: list[str] | None = None
+) -> tuple[str, list[StockEffect], PolicyReading | None]:
+    """The model's JSON, checked: effects only for the given stocks, known values;
+    a policy reading when `groups` is given (a policy headline).
     Raises ValueError (pydantic's ValidationError is one) when it isn't usable."""
     data = _Reply.model_validate_json(_FENCE.sub("", text.strip()))
     summary = data.summary.strip()
@@ -90,23 +142,28 @@ def read_reply(text: str, tickers: set[str]) -> tuple[str, list[StockEffect]]:
         if ticker in tickers and ticker not in {x.ticker for x in effects}:
             effects.append(StockEffect(ticker=ticker, effect=_EFFECTS.get(effect, "unclear"),
                                        why=e.why.strip()[:300]))
-    return summary[:800], effects
+    policy = None if groups is None else read_policy(data.policy, [*groups, *sorted(tickers)])
+    return summary[:800], effects, policy
 
 
-async def explain(article: NewsArticle, tickers: dict[str, str]) -> Explanation:
-    """Ask the configured AI (with the assistant's fallback chain)."""
+async def explain(
+    article: NewsArticle, tickers: dict[str, str], groups: list[str] | None = None
+) -> Explanation:
+    """Ask the configured AI (with the assistant's fallback chain). `groups`: the
+    themes of a policy headline, which also asks for the policy reading."""
     attempts = resolve_chain()
     if not attempts:
         raise AssistantUnavailable("The assistant isn't configured.")
-    text = prompt(article, tickers)
+    text = prompt(article, tickers, groups)
+    system = SYSTEM + (POLICY if groups is not None else "")
     for provider, model in attempts:
         try:
-            reply = await provider.complete(model=model, system=SYSTEM,
+            reply = await provider.complete(model=model, system=system,
                                             messages=[UserMessage(text)], tools=[],
                                             allow_tools=False)
-            summary, effects = read_reply(reply.text, set(tickers))
-            return Explanation(summary=summary, effects=effects, provider=provider.name,
-                               model=model, created_at=utcnow())
+            summary, effects, policy = read_reply(reply.text, set(tickers), groups)
+            return Explanation(summary=summary, effects=effects, policy=policy,
+                               provider=provider.name, model=model, created_at=utcnow())
         except ProviderBusyError as exc:
             log.warning("News explain %s:%s busy: %s", provider.name, model, exc)
         except (ProviderError, ValueError) as exc:

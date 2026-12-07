@@ -221,6 +221,29 @@ backtest (see [Development](development.md#signal-backtest)).
 - The assistant can read the news (`get_news`; `get_my_news` for your stocks when personal
   data is on) and is told to cite source and date and to treat news as context.
 
+## Government policy
+
+- Headlines that report **government policy or regulation** are tagged with its kind:
+  export rules (bans, export duty, hilirisasi, DHE), tax and excise (rates, PPN/PPh,
+  cukai, tax holidays), subsidies and incentives, royalties and DMO, import rules and
+  tariffs, price controls (HET, fuel and power prices), permits and quotas (RKAB, IUP),
+  OJK / IDX rules (POJK, free float, short selling). A plain mention of tax revenue
+  doesn't count.
+- And with the **parts of the market** they touch: coal, nickel, other minerals, palm
+  oil, oil and gas, power, banks, stock-market rules, property, construction, cars,
+  tobacco, food, retail, telecoms, healthcare, transport. Each is a fixed group of
+  stocks (`backend/news/policy.py`, reusing the macro lists), not an AI guess.
+- **News → Policy timeline**: policy headlines by month, filtered by part of the market
+  and kind of policy.
+- The stock pop-up's **News** tab adds **Policy for its sector**: policy headlines about
+  its part of the market, or naming it.
+- **Explain** on a policy headline adds **what changed**, **when it starts** (only as the
+  news says it; otherwise "not stated"), and **who gains / loses**, limited to the
+  groups and stocks Bursa linked to the headline. Explanations made before this are made
+  again once for policy headlines.
+- Headlines stored before this are tagged by the next news sync.
+- The assistant's news tools take `policy` and `theme`.
+
 ## Economy and commodities
 
 - **Market page → Economy and commodities**: coal, nickel, tin, palm oil (CPO), oil

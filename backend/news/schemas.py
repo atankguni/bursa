@@ -39,6 +39,17 @@ COMPANY_EVENTS: frozenset[str] = frozenset({
     "results", "dividend", "rights_issue", "buyback", "suspension", "corporate_action", "agm",
 })
 
+# What kind of government policy or regulation a headline reports (news/policy.py).
+PolicyKind = Literal[
+    "export", "tax", "subsidy", "royalty", "trade", "price", "permit", "market_rule",
+]
+_KINDS: frozenset[str] = frozenset(get_args(PolicyKind))
+
+
+def is_kind(value: str) -> TypeIs[PolicyKind]:
+    return value in _KINDS
+
+
 Scope = Literal["all", "holdings", "watchlist", "mine"]
 Effect = Literal["positive", "negative", "mixed", "unclear"]
 
@@ -49,11 +60,22 @@ class StockEffect(Schema):
     why: str
 
 
+class PolicyReading(Schema):
+    """For a policy headline: what changed, when, and who gains or loses. Gains and
+    losses only name the groups and stocks Bursa linked to the headline."""
+
+    what_changed: str
+    starts: str | None = None  # as the news says it; None when not stated
+    gains: list[str] = []
+    loses: list[str] = []
+
+
 class Explanation(Schema):
     """The AI's reading of one article (from its headline and RSS summary only)."""
 
     summary: str
     effects: list[StockEffect] = []
+    policy: PolicyReading | None = None
     provider: str
     model: str
     created_at: datetime
@@ -69,6 +91,8 @@ class NewsItem(Schema):
     published_at: datetime
     tickers: list[str] = []
     topics: list[Topic] = []
+    policy_kinds: list[PolicyKind] = []
+    themes: list[str] = []  # theme codes (GET /api/news/themes)
     explanation: Explanation | None = None
 
 
@@ -78,6 +102,14 @@ class NewsPage(Schema):
     limit: int
     offset: int
     last_fetched_at: datetime | None = None  # newest article stored, any source
+
+
+class ThemeOut(Schema):
+    """A part of the market policy news can touch, and the stocks in it."""
+
+    code: str
+    label: str
+    tickers: list[str]
 
 
 class SourceOut(Schema):

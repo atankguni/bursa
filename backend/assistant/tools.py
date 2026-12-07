@@ -263,18 +263,22 @@ async def _news(ctx: ToolContext, args: dict[str, Any], mine: bool) -> object:
 
     from clock import utcnow
     from news.models import NewsArticle
+    from news.policy import BY_THEME, is_theme
     from news.queries import filtered, scope_tickers, to_items
     from news.schemas import is_topic
 
     ticker = None if mine or not args.get("ticker") else _ticker(args["ticker"])
     raw_topic = str(args.get("topic") or "")
     topic = raw_topic if is_topic(raw_topic) else None
+    raw_theme = str(args.get("theme") or "")
+    theme = raw_theme if is_theme(raw_theme) else None
+    policy = bool(args.get("policy")) or theme is not None
     days = int(_float(args, "days") or 14)
     limit = max(1, min(int(_float(args, "limit") or 10), 20))
     tickers = {ticker} if ticker else (
         await scope_tickers(ctx.session, ctx.user_id, "mine") if mine else None
     )
-    query = filtered(tickers, topic).where(
+    query = filtered(tickers, topic, policy=policy, theme=theme).where(
         NewsArticle.published_at >= utcnow() - timedelta(days=max(1, min(days, 120)))
     )
     rows = list((await ctx.session.execute(
@@ -286,7 +290,9 @@ async def _news(ctx: ToolContext, args: dict[str, Any], mine: bool) -> object:
         "articles": [
             {"title": i.title, "source": i.source_name, "published_at": i.published_at,
              "url": i.url, "summary": i.summary, "stocks": i.tickers, "topics": i.topics,
-             "ai_reading": i.explanation.model_dump(include={"summary", "effects"})
+             "policy_kinds": i.policy_kinds,
+             "themes": [BY_THEME[t].label for t in i.themes],
+             "ai_reading": i.explanation.model_dump(include={"summary", "effects", "policy"})
              if i.explanation else None}
             for i in items
         ],
@@ -379,10 +385,17 @@ TOOLS: list[Tool] = [
                   "ANTARA, IDX Channel) with the stocks and topics they mention. Filter by "
                   "one stock and by topic: "
                   "results, dividend, rights_issue, buyback, suspension, corporate_action, agm, "
-                  "policy, macro, commodity, global. Cite the source and date.",
+                  "policy, macro, commodity, global. policy=true: only government policy and "
+                  "regulation (export rules, tax, subsidy, royalty, import rules, price "
+                  "controls, permits, OJK/IDX rules); theme narrows to a part of the market: "
+                  "coal, nickel, minerals, palm_oil, oil_gas, power, banks, capital_market, "
+                  "property, construction, autos, tobacco, food, retail, telecom, health, "
+                  "transport. Cite the source and date.",
                   {"type": "object", "properties": {
                       "ticker": _TICKER,
                       "topic": {"type": "string"},
+                      "policy": {"type": "boolean"},
+                      "theme": {"type": "string"},
                       "days": {"type": "integer", "description": "1-120, default 14"},
                       "limit": {"type": "integer", "description": "max 20"}}}),
          get_news),
@@ -390,6 +403,8 @@ TOOLS: list[Tool] = [
                   "watches (same fields and filters as get_news, without ticker).",
                   {"type": "object", "properties": {
                       "topic": {"type": "string"},
+                      "policy": {"type": "boolean"},
+                      "theme": {"type": "string"},
                       "days": {"type": "integer", "description": "1-120, default 14"},
                       "limit": {"type": "integer", "description": "max 20"}}}),
          get_my_news,

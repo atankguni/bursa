@@ -67,6 +67,8 @@ export default function StockDetailModal({
     { ticker: stock.ticker, limit: 30 },
     tab === 'news' || tab === 'recommendation',
   )
+  // Government policy about its part of the market (or naming it).
+  const policy = useNews({ affects: stock.ticker, limit: 10 }, tab === 'news')
 
   const up = (stock.change ?? stock.change_percent ?? 0) >= 0
   const tone = !settings.colorizeChanges ? 'text-muted' : up ? 'text-bull' : 'text-bear'
@@ -188,14 +190,29 @@ export default function StockDetailModal({
         )}
 
         {tab === 'news' && (
-          <div className="surface mt-3 overflow-hidden">
-            <NewsList
-              items={news.data?.items}
-              isLoading={news.isLoading}
-              empty={`No headlines mention ${stock.ticker} in the last few months.`}
-              hideTicker={stock.ticker}
-            />
-          </div>
+          <>
+            <div className="surface mt-3 overflow-hidden">
+              <NewsList
+                items={news.data?.items}
+                isLoading={news.isLoading}
+                empty={`No headlines mention ${stock.ticker} in the last few months.`}
+                hideTicker={stock.ticker}
+              />
+            </div>
+            {!!policy.data?.items.length && (
+              <section className="mt-4">
+                <h3 className="section-title mb-1">Policy for its sector</h3>
+                <div className="surface overflow-hidden">
+                  <NewsList
+                    items={policy.data.items}
+                    isLoading={false}
+                    empty=""
+                    hideTicker={stock.ticker}
+                  />
+                </div>
+              </section>
+            )}
+          </>
         )}
 
         {/* Company tab */}
