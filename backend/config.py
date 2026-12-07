@@ -73,6 +73,8 @@ class Settings(BaseSettings):
     # News (news/): RSS headlines fetched every 30 minutes, kept this many days.
     news_enabled: bool = True
     news_keep_days: int = 120
+    # Commodity, currency and World Bank prices (worker, twice a day).
+    macro_enabled: bool = True
 
     # Alerts: minimum time before the same alert may fire again.
     alert_cooldown_hours: int = 12

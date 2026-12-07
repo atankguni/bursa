@@ -12,6 +12,7 @@ from assistant.providers import AssistantMessage, ProviderBusyError
 from clock import utcnow
 from config import settings
 from database import AsyncSessionLocal
+from market.models import StockProfile
 from news import explain as explain_mod
 from news import sync
 from news.feeds import Headline, parse, plain_text
@@ -206,6 +207,11 @@ async def test_list_and_filter(client):
     assert [i["url"] for i in (await get(q="nikel")).json()["items"]] == ["https://x/2"]
     assert [i["url"] for i in (await get(with_stocks="true")).json()["items"]] == [
         "https://x/1", "https://x/2"]
+    async with AsyncSessionLocal() as s:
+        s.add(StockProfile(ticker="ANTM", sector="Basic Materials", industry="Gold"))
+        await s.commit()
+    assert [i["url"] for i in (await get(sector="Basic Materials")).json()["items"]] == [
+        "https://x/2"]
     assert (await get(scope="watchlist")).json()["total"] == 0
 
     await _watch(client.user_id, "ANTM")

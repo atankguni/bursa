@@ -28,6 +28,7 @@ from market.providers.base import (
     PRICES,
     PROFILE,
     SEARCH,
+    SERIES,
     SPLITS,
     DividendRow,
     FundamentalRow,
@@ -36,6 +37,7 @@ from market.providers.base import (
     Officer,
     PriceBar,
     ProfileData,
+    SeriesPoint,
     SplitRow,
     SymbolHit,
 )
@@ -269,6 +271,7 @@ class YahooProvider(MarketDataProvider):
     name = "yahoo"
     capabilities = {
         PRICES, INTRADAY, FUNDAMENTALS, FX, PROFILE, SEARCH, DIVIDENDS, INDEX_QUOTES, SPLITS,
+        SERIES,
     }
 
     def __init__(self) -> None:
@@ -430,6 +433,23 @@ class YahooProvider(MarketDataProvider):
                 })
             except Exception as exc:  # noqa: BLE001 - one bad symbol mustn't stop the rest
                 log.warning("Index quote failed for %s: %s", symbol, exc)
+        return out
+
+    # --- Commodities and currencies ------------------------------------------
+    def fetch_series(self, symbols: list[str], period: str) -> dict[str, list[SeriesPoint]]:
+        """Daily closes of Yahoo symbols as given ("BZ=F", "IDR=X"; no ".JK")."""
+        df = _download_batch(symbols, period, "1d")
+        out: dict[str, list[SeriesPoint]] = {}
+        for symbol in symbols:
+            sub = _frame_for_ticker(df, symbol)
+            if sub.empty:
+                continue
+            closes = sub["Close"].to_numpy(dtype=float, na_value=math.nan)
+            out[symbol] = [
+                {"day": stamp.date(), "value": float(c)}
+                for stamp, c in zip(pd.DatetimeIndex(sub.index), closes, strict=True)
+                if not math.isnan(c)
+            ]
         return out
 
     # --- Splits -------------------------------------------------------------

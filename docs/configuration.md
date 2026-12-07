@@ -256,6 +256,15 @@ an adapter and register it in `market/providers/registry.py`.
 
 The feeds are listed in `backend/news/feeds.py`.
 
+## Economy indicators
+
+| Setting | Default | Meaning |
+|---------|---------|---------|
+| `MACRO_ENABLED` | `true` | Fetch commodity and USD/IDR prices (Yahoo) and the World Bank's monthly prices (worker, 07:10 and 17:40) |
+
+Indicators and their links to stocks are in `backend/macro/indicators.py`. The BI rate
+and inflation are entered by an admin (Market → Economy and commodities → the card).
+
 ## AI assistant (optional)
 
 Put your key in `backend/.env`:

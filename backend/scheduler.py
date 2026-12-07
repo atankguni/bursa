@@ -19,6 +19,7 @@ Jobs:
   * backup_db                     -> compressed SQLite backup, newest BACKUP_KEEP kept (nightly)
   * backup_catch_up               -> a backup when the newest is over a day old (hourly)
   * sync_news                     -> news headlines from the RSS feeds (every 30 min, 06-22)
+  * sync_macro                    -> commodity, rupiah and World Bank prices (07:10, 17:40)
 
 The heavy lifting lives in `market.sync` (batched downloads) and
 `market.fundamentals` (per-ticker statements).
@@ -134,6 +135,13 @@ async def catch_up_intraday(period: str = "1d") -> None:
 async def sync_news() -> None:
     """Headlines from the news feeds, matched to stocks and topics; news alerts."""
     from news.sync import sync_news as run
+
+    await run()
+
+
+async def sync_macro() -> None:
+    """Economy indicators (commodities, rupiah); alerts on big moves."""
+    from macro.sync import sync_macro as run
 
     await run()
 
@@ -317,6 +325,18 @@ def start_scheduler() -> None:
         sync_intraday,
         trigger=CronTrigger(day_of_week="mon-fri", hour="9-15", minute="*/3"),
         id="sync_intraday",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
+
+    # Economy indicators: commodities, rupiah (Yahoo), World Bank monthly prices.
+    # 07:10 (after the US session) and 17:40 WIB, and soon after startup.
+    scheduler.add_job(
+        sync_macro,
+        trigger=CronTrigger(hour="7,17", minute="10,40"),
+        next_run_time=datetime.now(scheduler.timezone) + timedelta(minutes=2),
+        id="sync_macro",
         replace_existing=True,
         max_instances=1,
         coalesce=True,

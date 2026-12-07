@@ -22,6 +22,9 @@ AlertType = Literal[
     # A headline about a company event (results, dividend, rights issue, buyback,
     # suspension, corporate action, AGM) mentions the stock (news/sync.py).
     "company_news",
+    # A big move in an indicator linked to the stock (macro/indicators.py): threshold =
+    # % move, default 5; rates and inflation alert on a 0.25-point change.
+    "macro_move",
 ]
 
 

@@ -11,6 +11,7 @@ feature, in `<feature>/models.py`:
   signals    rating snapshots (the live track record)
   portfolio  watchlist, transactions
   news       headlines from RSS feeds and the stocks they mention
+  macro      commodity, currency and rate values (economy indicators)
   alerts     alerts, alert events, last-seen ratings
   assistant  chats, messages, daily usage
   system     the worker's heartbeat, scheduled jobs, worker tasks, data versions
@@ -32,6 +33,7 @@ from accounts import models as accounts
 from alerts import models as alerts
 from assistant import models as assistant
 from database import Base
+from macro import models as macro
 from market import models as market
 from news import models as news
 from portfolio import models as portfolio
@@ -42,6 +44,6 @@ from system import models as system
 metadata = Base.metadata
 
 __all__ = [
-    "accounts", "alerts", "assistant", "market", "metadata", "news", "portfolio", "signals",
-    "system",
+    "accounts", "alerts", "assistant", "macro", "market", "metadata", "news", "portfolio",
+    "signals", "system",
 ]

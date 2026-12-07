@@ -145,15 +145,24 @@ All admin only.
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET    | `/api/news?scope=&ticker=&topic=&source=&q=&with_stocks=&limit=&offset=` | Headlines, newest first, with the stocks and topics matched and the stored AI explanation. `scope`: all, mine (holdings and watchlist), holdings, watchlist; `ticker` narrows to one stock; `with_stocks` keeps only headlines that mention a stock |
+| GET    | `/api/news?scope=&ticker=&topic=&source=&q=&with_stocks=&limit=&offset=` | Headlines, newest first, with the stocks and topics matched and the stored AI explanation. `scope`: all, mine (holdings and watchlist), holdings, watchlist; `ticker` narrows to one stock; `with_stocks` keeps only headlines that mention a stock; `sector` those that mention a stock in that sector |
 | GET    | `/api/news/sources` | The news sources, with their sites (for credit) |
 | POST   | `/api/news/{id}/explain` | The AI's reading (summary, effect per stock). Stored after the first request; the first one counts as an assistant question. 503 when the AI isn't configured or is busy |
+
+## Economy indicators (macro)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET    | `/api/macro` | Each indicator: last value and date, `change_1m` / `change_3m` (% or, for `change_kind` points, percentage points), `stale`, a year of `history`, and the stocks it moves (`links`: label, sign, why, tickers) |
+| GET    | `/api/macro/stocks/{ticker}` | What moves one stock: its linked indicators with the last month's change and `effect` (tailwind / headwind / flat / unknown) |
+| PUT    | `/api/macro/{code}/points/{day}` | **Admin.** Enter or correct the BI rate or inflation (`{value}`, %) for a date; 400 for indicators that update by themselves |
+| DELETE | `/api/macro/{code}/points/{day}` | **Admin.** Remove an entered value |
 
 ## Alerts
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET/POST | `/api/alerts` | List / create alert rules (`dividend_soon`: threshold = days before the estimated cum date, default 3; `company_news`: no threshold) |
+| GET/POST | `/api/alerts` | List / create alert rules (`dividend_soon`: threshold = days before the estimated cum date, default 3; `company_news`: no threshold; `macro_move`: % move, default 5, 0.5-50; 400 when no indicator is linked to the stock) |
 | POST   | `/api/alerts/{id}/toggle` | Pause / resume an alert |
 | DELETE | `/api/alerts/{id}` | Delete an alert |
 | GET    | `/api/alerts/events` | Recent triggered alerts |

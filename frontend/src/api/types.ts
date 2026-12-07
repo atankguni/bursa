@@ -134,3 +134,9 @@ export type NewsSourceInfo = Schemas['SourceOut']
 export type NewsTopic = NewsItem['topics'][number]
 export type NewsSource = NewsItem['source']
 export type NewsScope = 'all' | 'holdings' | 'watchlist' | 'mine'
+
+// --- Economy indicators (macro) ---------------------------------------------
+export type MacroIndicator = Schemas['IndicatorOut']
+export type MacroDriver = Schemas['DriverOut']
+export type MacroPoint = Schemas['MacroValue']
+export type MacroCode = MacroIndicator['code']

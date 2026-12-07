@@ -158,4 +158,7 @@ async def _no_network(monkeypatch):
         raise AssertionError("test tried to fetch a news feed")
 
     monkeypatch.setattr(news.feeds, "_download", no_feeds)
+    import macro.worldbank
+
+    monkeypatch.setattr(macro.worldbank, "_download", no_feeds)
     yield

@@ -31,6 +31,7 @@ bursa/
 │   ├── signals/           # recommendation ratings, screener (+ Sync all), track record, valuation
 │   ├── portfolio/         # transactions, holdings, risk, dividend calendar, watchlist
 │   ├── news/              # RSS headlines, stock/topic matching, AI explanations, news alerts
+│   ├── macro/             # commodities, rupiah, BI rate, inflation; links to stocks; World Bank reader
 │   ├── alerts/            # alerts, rating changes, Telegram, the email digest
 │   ├── assistant/         # AI assistant: provider adapters, read-only tools, chats
 │   ├── mail/              # email: provider adapters (SMTP, Resend), service, HTML layout

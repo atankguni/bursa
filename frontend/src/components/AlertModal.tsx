@@ -24,6 +24,9 @@ export default function AlertModal({
   const [threshold, setThreshold] = useState(price != null ? String(price) : '')
   const needsThreshold = THRESHOLD_TYPES.includes(type)
   const isDividend = type === 'dividend_soon'
+  const isMacro = type === 'macro_move'
+  // Optional numbers: empty means the default.
+  const optional = isDividend || isMacro
 
   const pick = (next: AlertType) => {
     setType(next)
@@ -32,6 +35,7 @@ export default function AlertModal({
       setThreshold(price != null ? String(price) : '')
     else if (next === 'pct_change') setThreshold('5')
     else if (next === 'dividend_soon') setThreshold('3')
+    else if (next === 'macro_move') setThreshold('5')
     else setThreshold('')
   }
 
@@ -41,7 +45,7 @@ export default function AlertModal({
         ticker,
         type,
         threshold:
-          needsThreshold || (isDividend && threshold !== '') ? Number(threshold) : null,
+          needsThreshold || (optional && threshold !== '') ? Number(threshold) : null,
       }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ['alerts'] })
@@ -106,21 +110,23 @@ export default function AlertModal({
             ))}
           </select>
         </div>
-        {(needsThreshold || isDividend) && (
+        {(needsThreshold || optional) && (
           <div>
             <label htmlFor="alert-threshold" className="field-label">
               {isDividend
                 ? 'Days before cum date'
-                : type === 'pct_change'
-                  ? 'Daily move, %'
-                  : 'Price'}
+                : isMacro
+                  ? 'Move, %'
+                  : type === 'pct_change'
+                    ? 'Daily move, %'
+                    : 'Price'}
             </label>
             <input
               id="alert-threshold"
               type="number"
               inputMode="decimal"
-              min={isDividend ? 0 : undefined}
-              max={isDividend ? 30 : undefined}
+              min={isDividend ? 0 : isMacro ? 0.5 : undefined}
+              max={isDividend ? 30 : isMacro ? 50 : undefined}
               value={threshold}
               onChange={(e) => setThreshold(e.target.value)}
               className="input w-full"
@@ -135,7 +141,11 @@ export default function AlertModal({
               ? "Before the cum date, the last day to buy and still get the dividend. Dates are estimated from last year's; confirm with the company's announcement."
               : type === 'pct_change'
                 ? 'When the price moves at least this much in a day, up or down.'
-                : 'Checked after each market sync.'}
+                : type === 'company_news'
+                  ? 'When a headline about a company event (results, dividend, rights issue, buyback, suspension, AGM) mentions this stock.'
+                  : isMacro
+                    ? 'When something linked to this stock (coal for a coal miner, the rupiah for a bank…) moves this much: in a week for daily prices, or a new monthly value. BI rate and inflation: a 0.25-point change. At most every 5 days.'
+                    : 'Checked after each market sync.'}
         </p>
       </form>
     </Modal>

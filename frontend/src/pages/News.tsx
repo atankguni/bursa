@@ -15,6 +15,20 @@ const SCOPES: { value: NewsScope; label: string }[] = [
   { value: 'holdings', label: 'Holdings' },
   { value: 'watchlist', label: 'Watchlist' },
 ]
+// The sectors stock profiles use.
+const SECTORS = [
+  'Basic Materials',
+  'Communication Services',
+  'Consumer Cyclical',
+  'Consumer Defensive',
+  'Energy',
+  'Financial Services',
+  'Healthcare',
+  'Industrials',
+  'Real Estate',
+  'Technology',
+  'Utilities',
+]
 const TOPICS = Object.keys(TOPIC_LABELS).filter((t): t is NewsTopic => t in TOPIC_LABELS)
 
 export default function News() {
@@ -23,6 +37,7 @@ export default function News() {
   const [stocksOnly, setStocksOnly] = useStoredState('news.stocksOnly', true, isBool)
   const [topic, setTopic] = useState('')
   const [source, setSource] = useState('')
+  const [sector, setSector] = useState('')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
   const sources = useNewsSources().data ?? []
@@ -31,6 +46,7 @@ export default function News() {
     topic: TOPICS.find((t) => t === topic),
     source: sources.find((s) => s.source === source)?.source,
     q: q.trim() || undefined,
+    sector: sector || undefined,
     with_stocks: scope === 'all' && stocksOnly,
     limit: PAGE,
     offset: page * PAGE,
@@ -77,6 +93,19 @@ export default function News() {
           {TOPICS.map((t) => (
             <option key={t} value={t}>
               {TOPIC_LABELS[t]}
+            </option>
+          ))}
+        </select>
+        <select
+          value={sector}
+          onChange={(e) => reset(setSector)(e.target.value)}
+          aria-label="Sector"
+          className="input input-sm w-auto"
+        >
+          <option value="">All sectors</option>
+          {SECTORS.map((s) => (
+            <option key={s} value={s}>
+              {s}
             </option>
           ))}
         </select>

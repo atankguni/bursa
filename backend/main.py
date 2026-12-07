@@ -45,6 +45,7 @@ from alerts import routes as alert_routes
 from assistant import routes as assistant_routes
 from config import settings
 from deps import current_user, require_admin
+from macro import routes as macro_routes
 from mail import routes as mail_routes
 from market.routes import indices, overview, stocks
 from news import routes as news_routes
@@ -131,6 +132,7 @@ app.include_router(stocks.router, dependencies=signed_in)
 app.include_router(watchlist.router, dependencies=signed_in)
 app.include_router(portfolio.router, dependencies=signed_in)
 app.include_router(news_routes.router, dependencies=signed_in)
+app.include_router(macro_routes.router, dependencies=signed_in)
 app.include_router(screener_routes.router, dependencies=signed_in)
 app.include_router(overview.router, dependencies=signed_in)
 app.include_router(alert_routes.router, dependencies=signed_in)

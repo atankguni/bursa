@@ -8,6 +8,7 @@ as API items. Shared by the API and the assistant's news tool.
 from sqlalchemy import Select, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from market.models import StockProfile
 from news.feeds import SOURCES
 from news.matching import split_topics
 from news.models import NewsArticle, NewsMention
@@ -70,8 +71,15 @@ def filtered(
     source: NewsSource | None = None,
     q: str | None = None,
     with_stocks: bool = False,
+    sector: str | None = None,
 ) -> Select[NewsArticle]:
     query = select(NewsArticle)
+    if sector:
+        query = query.where(NewsArticle.id.in_(
+            select(NewsMention.article_id)
+            .join(StockProfile, StockProfile.ticker == NewsMention.ticker)
+            .where(StockProfile.sector == sector)
+        ))
     if with_stocks and tickers is None:
         query = query.where(NewsArticle.id.in_(select(NewsMention.article_id)))
     if tickers is not None:

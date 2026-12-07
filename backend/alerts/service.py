@@ -285,3 +285,95 @@ async def record_news_alerts(mentions: list[tuple[str, str]]) -> int:
 
     await send_alert_emails()
     return created
+
+
+_MACRO_REPEAT = timedelta(days=5)
+MACRO_DEFAULT_PCT = 5.0
+MACRO_POINTS = 0.25  # a BI rate step; inflation moving this much in a month
+
+
+async def record_macro_alerts() -> int:
+    """`macro_move` alerts: an indicator linked to the stock moved a lot (a week for
+    daily prices, a new value for monthly ones and rates). One event per alert, at
+    most every 5 days, naming the moves and what they mean for the stock."""
+    from clock import local_today
+    from macro.indicators import BY_CODE, links_for
+    from macro.models import MacroPoint
+    from macro.service import recent_move
+    from market.models import StockProfile
+
+    now = utcnow()
+    today = local_today()
+    async with AsyncSessionLocal() as session:
+        alerts = (
+            await session.execute(
+                select(Alert).where(Alert.active.is_(True), Alert.type == "macro_move")
+            )
+        ).scalars().all()
+        alerts = [a for a in alerts
+                  if not a.last_triggered_at or now - a.last_triggered_at >= _MACRO_REPEAT]
+        if not alerts:
+            return 0
+        points: dict[str, list[MacroPoint]] = {}
+        for p in (await session.execute(
+            select(MacroPoint).where(MacroPoint.day >= today - timedelta(days=120))
+            .order_by(MacroPoint.code, MacroPoint.day)
+        )).scalars().all():
+            points.setdefault(p.code, []).append(p)
+        moves = {code: recent_move(BY_CODE[code], pts, now, today)
+                 for code, pts in points.items() if code in BY_CODE}
+        profiles = {
+            p.ticker: p for p in (await session.execute(
+                select(StockProfile).where(StockProfile.ticker.in_({a.ticker for a in alerts}))
+            )).scalars().all()
+        }
+        user_ids = {a.user_id for a in alerts}
+        admins = set((
+            await session.execute(
+                select(User.id).where(User.id.in_(user_ids), User.role == "admin")
+            )
+        ).scalars().all())
+        emailed: set[int] = set()
+        if mail.configured():
+            wants = await alert_email_settings(session, user_ids)
+            emailed = {uid for uid, (on, _) in wants.items() if on}
+        outbox: list[str] = []
+        created = 0
+        for a in alerts:
+            prof = profiles.get(a.ticker)
+            parts: list[str] = []
+            biggest = 0.0
+            for lk in links_for(a.ticker, prof.sector if prof else None,
+                                prof.industry if prof else None):
+                ind = BY_CODE[lk.code]
+                moved = moves.get(lk.code)
+                if moved is None:
+                    continue
+                limit = MACRO_POINTS if ind.change_kind == "points" else (
+                    a.threshold or MACRO_DEFAULT_PCT)
+                if abs(moved) < limit:
+                    continue
+                size = f"{moved:+.2f} pt" if ind.change_kind == "points" else f"{moved:+.1f}%"
+                good = "tailwind" if moved * lk.sign > 0 else "headwind"
+                parts.append(f"{ind.name} {size} ({good})")
+                biggest = max(biggest, abs(moved))
+            if not parts:
+                continue
+            message = f"{a.ticker}: " + "; ".join(dict.fromkeys(parts))
+            message = message[:255]
+            session.add(AlertEvent(user_id=a.user_id, alert_id=a.id, ticker=a.ticker,
+                                   triggered_at=now, value=biggest, message=message,
+                                   email_pending=a.user_id in emailed))
+            a.last_triggered_at = now
+            created += 1
+            if a.user_id in admins:
+                outbox.append(message)
+        await session.commit()
+    log.info("Macro alerts: %d event(s) created", created)
+    for message in outbox:
+        await send_quietly(f"🌐 Bursa: {message}")
+    if created:
+        from alerts.emails import send_alert_emails
+
+        await send_alert_emails()
+    return created

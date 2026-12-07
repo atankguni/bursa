@@ -3,6 +3,7 @@ import { useMarketOverview } from '../hooks'
 import { useSettings } from '../lib/settings'
 import { fmtNum, fmtPct, fmtPrice } from '../lib/format'
 import IndicesPanel from '../components/IndicesPanel'
+import MacroPanel from '../components/macro/MacroPanel'
 import { SkeletonCard } from '../components/ui/Skeleton'
 
 function MoverList({
@@ -63,11 +64,17 @@ export default function Market() {
     <main className="page">
       <div className="mb-5 lg:mb-6">
         <h2 className="page-title">Market overview</h2>
-        <p className="page-sub">Indices, breadth, movers and sector performance</p>
+        <p className="page-sub">
+          Indices, economy and commodities, breadth, movers and sectors
+        </p>
       </div>
 
       <div className="mb-4">
         <IndicesPanel />
+      </div>
+
+      <div className="mb-4">
+        <MacroPanel />
       </div>
 
       {isLoading ? (

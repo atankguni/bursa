@@ -29,6 +29,7 @@ SEARCH = "search"
 DIVIDENDS = "dividends"
 INDEX_QUOTES = "index_quotes"
 SPLITS = "splits"
+SERIES = "series"  # commodities and currencies (macro indicators)
 
 
 # --------------------------------------------------------------------------- #
@@ -107,6 +108,13 @@ class IndexQuote(TypedDict):
     low: float | None
 
 
+class SeriesPoint(TypedDict):
+    """One day's close of a commodity, currency or other non-IDX series."""
+
+    day: date
+    value: float
+
+
 class SplitRow(TypedDict):
     """A stock split: `ratio` new shares per old share (5.0 = 5-for-1)."""
 
@@ -148,6 +156,11 @@ class MarketDataProvider(ABC):
     def fetch_index_quotes(self, symbols: list[str]) -> list[IndexQuote]:
         """Optional: latest value + previous close per index symbol. Defaults to none."""
         return []
+
+    def fetch_series(self, symbols: list[str], period: str) -> dict[str, list[SeriesPoint]]:
+        """Optional: daily closes of non-IDX symbols (commodities, currencies), as
+        {symbol: [{day, value}]}. Defaults to none."""
+        return {}
 
     def fetch_splits(self, ticker: str) -> list[SplitRow]:
         """Optional: historical stock splits. Defaults to none."""

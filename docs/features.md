@@ -176,8 +176,8 @@ backtest (see [Development](development.md#signal-backtest)).
     received and the next 6 expected, as a bar chart.
   - An **expected dividend calendar**, projected from last year's ex-dates.
   - Holdings are **split-adjusted** automatically.
-- **Alerts**: price-above/below, %-change, signal-change, **dividend coming up** and
-  **company news** (see News) rules
+- **Alerts**: price-above/below, %-change, signal-change, **dividend coming up**,
+  **company news** (see News) and **big move in what drives it** (see Economy) rules
   with in-app notifications (navbar bell) and optional **Telegram** delivery (admins'
   alerts). Rules are evaluated after each market sync. A dividend reminder fires once,
   N days (default 3) before the estimated **cum date** (the last day to buy and still get
@@ -220,6 +220,34 @@ backtest (see [Development](development.md#signal-backtest)).
   per alert per fetch; old stories resurfacing in a feed don't alert).
 - The assistant can read the news (`get_news`; `get_my_news` for your stocks when personal
   data is on) and is told to cite source and date and to treat news as context.
+
+## Economy and commodities
+
+- **Market page → Economy and commodities**: coal, nickel, tin, palm oil (CPO), oil
+  (Brent), gold, copper, USD/IDR, BI rate and inflation. Each card shows the latest value
+  and its date, the change over 1 and 3 months, a year's line, and the stocks it tends to
+  move (▲ gain / ▼ lose when it rises). A value older than expected is marked **old**.
+- Sources: Yahoo Finance (daily: CPO, oil, gold, copper, USD/IDR), the **World Bank Pink
+  Sheet** (monthly averages: coal, nickel, tin; Yahoo has no prices for these), and
+  **Bank Indonesia** for the BI rate and inflation, **entered by an admin** in the
+  card's details (BI's site refuses automated readers). Fetched at 07:10 and 17:40 WIB.
+- **Links to stocks are fixed rules in code** (`backend/macro/indicators.py`), from how
+  the businesses earn and spend, never guessed by the AI: coal → coal miners; nickel,
+  tin, copper, gold → their miners; CPO → plantations; oil → oil and gas producers (up)
+  and airlines (down); a weaker rupiah → dollar exporters (up), importers and banks
+  (down); BI rate → banks, property, consumer credit (down); inflation → consumer
+  spending and food producers (down). A rule naming a stock beats one by industry,
+  which beats one by sector (a plantation filed under "Packaged Foods" counts as an
+  exporter, not a food importer).
+- The stock pop-up's **Signal** tab shows **What moves this stock**: each linked
+  indicator, its change over the last month and whether that was a **tailwind** or a
+  **headwind** (under 2%, or 0.1 point, is "little change"). Bursa's rating doesn't use
+  these yet.
+- **Big move in what drives it** alerts: a linked indicator moves at least N% (default
+  5) in a week, or a new monthly value differs that much from the last; the BI rate or
+  inflation by 0.25 point. At most every 5 days per alert.
+- The assistant reads them with `get_macro` (all indicators, or one stock's drivers).
+- News can be filtered **by sector** (headlines that mention a stock in it).
 
 ## Assistant and tools
 

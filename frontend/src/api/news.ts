@@ -17,6 +17,8 @@ export interface NewsFilters {
   q?: string | undefined
   /** Only headlines that mention an IDX stock (with scope all). */
   with_stocks?: boolean | undefined
+  /** Headlines that mention a stock in this sector (e.g. "Energy"). */
+  sector?: string | undefined
   limit?: number
   offset?: number
 }

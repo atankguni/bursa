@@ -79,6 +79,19 @@ async def create_alert(
         if payload.threshold is not None and not 0 <= payload.threshold <= 30:
             raise HTTPException(status_code=400, detail="days ahead must be 0-30")
         await _ensure_dividends(session, payload.ticker)
+    if payload.type == "macro_move":
+        if payload.threshold is not None and not 0.5 <= payload.threshold <= 50:
+            raise HTTPException(status_code=400, detail="move must be 0.5-50%")
+        from macro.indicators import links_for
+        from market.models import StockProfile
+
+        profile = await session.get(StockProfile, payload.ticker)
+        if not links_for(payload.ticker, profile.sector if profile else None,
+                         profile.industry if profile else None):
+            raise HTTPException(
+                status_code=400,
+                detail=f"No indicator Bursa follows is linked to {payload.ticker}.",
+            )
 
     alert = Alert(
         user_id=user.id, ticker=payload.ticker, type=payload.type, threshold=payload.threshold

@@ -31,6 +31,7 @@ async def list_news(
     source: NewsSource | None = None,
     q: str | None = Query(None, max_length=60),
     with_stocks: bool = Query(False, description="Only headlines that mention an IDX stock"),
+    sector: str | None = Query(None, max_length=64, description="Mentions a stock in it"),
     limit: int = Query(30, ge=1, le=100),
     offset: int = Query(0, ge=0),
     session: AsyncSession = Depends(get_session),
@@ -39,7 +40,7 @@ async def list_news(
     """Headlines, newest first. `ticker` narrows to one stock (and ignores `scope`);
     `scope` mine = holdings and watchlist."""
     tickers = {stock_code(ticker)} if ticker else await scope_tickers(session, user.id, scope)
-    query = filtered(tickers, topic, source, q, with_stocks)
+    query = filtered(tickers, topic, source, q, with_stocks, sector)
     total = (
         await session.execute(select(func.count()).select_from(query.subquery()))
     ).scalar_one()

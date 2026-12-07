@@ -1034,6 +1034,68 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/macro': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Indicators
+     * @description Each indicator: last value and date, change over 1 and 3 months, a year of
+     *     history, and the stocks it tends to move (links set in code).
+     */
+    get: operations['list_indicators_api_macro_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/macro/stocks/{ticker}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Stock Drivers
+     * @description What moves this stock: its linked indicators and what the last month meant.
+     */
+    get: operations['stock_drivers_api_macro_stocks__ticker__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/macro/{code}/points/{day}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Put Point
+     * @description Enter (or correct) the BI rate or inflation for a date. Admins only.
+     */
+    put: operations['put_point_api_macro__code__points__day__put']
+    post?: never
+    /** Delete Point */
+    delete: operations['delete_point_api_macro__code__points__day__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/mail/status': {
     parameters: {
       query?: never
@@ -1950,6 +2012,7 @@ export interface components {
         | 'rating_change'
         | 'dividend_soon'
         | 'company_news'
+        | 'macro_move'
     }
     /** AlertOut */
     AlertOut: {
@@ -1979,6 +2042,7 @@ export interface components {
         | 'rating_change'
         | 'dividend_soon'
         | 'company_news'
+        | 'macro_move'
     }
     /**
      * AssistantChatIn
@@ -2558,6 +2622,60 @@ export interface components {
       /** Yield Percent */
       yield_percent: number | null
     }
+    /**
+     * DriverOut
+     * @description An indicator linked to one stock, and what its latest month means for it.
+     */
+    DriverOut: {
+      /** Change 1M */
+      change_1m: number | null
+      /**
+       * Change Kind
+       * @enum {string}
+       */
+      change_kind: 'pct' | 'points'
+      /**
+       * Code
+       * @enum {string}
+       */
+      code:
+        | 'coal'
+        | 'nickel'
+        | 'tin'
+        | 'cpo'
+        | 'oil'
+        | 'gold'
+        | 'copper'
+        | 'usd_idr'
+        | 'bi_rate'
+        | 'inflation'
+      /**
+       * Effect
+       * @enum {string}
+       */
+      effect: 'tailwind' | 'headwind' | 'flat' | 'unknown'
+      /**
+       * Frequency
+       * @enum {string}
+       */
+      frequency: 'daily' | 'monthly' | 'event'
+      /** Label */
+      label: string
+      last: components['schemas']['MacroValue'] | null
+      /** Name */
+      name: string
+      /**
+       * Sign
+       * @enum {integer}
+       */
+      sign: 1 | -1
+      /** Stale */
+      stale: boolean
+      /** Unit */
+      unit: string
+      /** Why */
+      why: string
+    }
     /** EmailChangeIn */
     EmailChangeIn: {
       /** New Email */
@@ -2884,6 +3002,71 @@ export interface components {
       /** Updated At */
       updated_at: string | null
     }
+    /** IndicatorOut */
+    IndicatorOut: {
+      /**
+       * Change 1M
+       * @description Since a month before the last value
+       */
+      change_1m: number | null
+      /** Change 3M */
+      change_3m: number | null
+      /**
+       * Change Kind
+       * @enum {string}
+       */
+      change_kind: 'pct' | 'points'
+      /**
+       * Code
+       * @enum {string}
+       */
+      code:
+        | 'coal'
+        | 'nickel'
+        | 'tin'
+        | 'cpo'
+        | 'oil'
+        | 'gold'
+        | 'copper'
+        | 'usd_idr'
+        | 'bi_rate'
+        | 'inflation'
+      /**
+       * Frequency
+       * @enum {string}
+       */
+      frequency: 'daily' | 'monthly' | 'event'
+      /**
+       * History
+       * @description The last year
+       */
+      history: components['schemas']['MacroValue'][]
+      last: components['schemas']['MacroValue'] | null
+      /** Links */
+      links: components['schemas']['MacroLinkOut'][]
+      /** Local Name */
+      local_name: string
+      /**
+       * Manual
+       * @description Entered by an admin (no automatic source)
+       */
+      manual: boolean
+      /** Name */
+      name: string
+      /** Note */
+      note: string
+      /** Source Name */
+      source_name: string
+      /** Source Url */
+      source_url: string
+      /**
+       * Stale
+       * @description The last value is older than expected for its frequency
+       */
+      stale: boolean
+      /** Unit */
+      unit: string
+    }
     /** IndicesHealth */
     IndicesHealth: {
       /** Count */
@@ -3011,6 +3194,36 @@ export interface components {
     LoginOut: {
       two_factor: components['schemas']['TwoFactorChallengeOut'] | null
       user: components['schemas']['MeOut'] | null
+    }
+    /** MacroLinkOut */
+    MacroLinkOut: {
+      /** Label */
+      label: string
+      /**
+       * Sign
+       * @description 1: these stocks tend to gain when it rises; -1: to lose
+       * @enum {integer}
+       */
+      sign: 1 | -1
+      /** Tickers */
+      tickers: string[]
+      /** Why */
+      why: string
+    }
+    /** MacroValue */
+    MacroValue: {
+      /**
+       * Day
+       * Format: date
+       */
+      day: string
+      /** Value */
+      value: number
+    }
+    /** MacroValueIn */
+    MacroValueIn: {
+      /** Value */
+      value: number
     }
     /**
      * MailStatusOut
@@ -6162,6 +6375,141 @@ export interface operations {
       }
     }
   }
+  list_indicators_api_macro_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['IndicatorOut'][]
+        }
+      }
+    }
+  }
+  stock_drivers_api_macro_stocks__ticker__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        ticker: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DriverOut'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  put_point_api_macro__code__points__day__put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        code:
+          | 'coal'
+          | 'nickel'
+          | 'tin'
+          | 'cpo'
+          | 'oil'
+          | 'gold'
+          | 'copper'
+          | 'usd_idr'
+          | 'bi_rate'
+          | 'inflation'
+        day: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MacroValueIn']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  delete_point_api_macro__code__points__day__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        code:
+          | 'coal'
+          | 'nickel'
+          | 'tin'
+          | 'cpo'
+          | 'oil'
+          | 'gold'
+          | 'copper'
+          | 'usd_idr'
+          | 'bi_rate'
+          | 'inflation'
+        day: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   mail_status_api_mail_status_get: {
     parameters: {
       query?: never
@@ -6266,6 +6614,8 @@ export interface operations {
         q?: string | null
         /** @description Only headlines that mention an IDX stock */
         with_stocks?: boolean
+        /** @description Mentions a stock in it */
+        sector?: string | null
         limit?: number
         offset?: number
       }

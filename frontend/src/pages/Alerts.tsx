@@ -165,7 +165,9 @@ export default function Alerts() {
                     <td className="px-4 py-2 text-right tabular-nums text-muted">
                       {a.type === 'dividend_soon'
                         ? `${a.threshold ?? 3} days ahead`
-                        : (a.threshold ?? '—')}
+                        : a.type === 'macro_move'
+                          ? `${a.threshold ?? 5}% move`
+                          : (a.threshold ?? '—')}
                     </td>
                     <td className="px-4 py-2">
                       <button

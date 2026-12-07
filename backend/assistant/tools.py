@@ -301,6 +301,33 @@ async def get_my_news(ctx: ToolContext, args: dict[str, Any]) -> object:
     return await _news(ctx, args, mine=True)
 
 
+async def get_macro(ctx: ToolContext, args: dict[str, Any]) -> object:
+    """Economy indicators and their links to stocks; with a ticker, that stock's."""
+    from macro.service import drivers, indicators
+
+    if args.get("ticker"):
+        ticker = _ticker(args["ticker"])
+        found = await drivers(ctx.session, ticker)
+        return {
+            "ticker": ticker,
+            "note": "Links are fixed rules from how the businesses earn and spend. change_1m "
+                    "is % (points for rates); effect is what that move means for the stock.",
+            "drivers": [d.model_dump(mode="json") for d in found]
+            or "No indicator Bursa follows is linked to this stock.",
+        }
+    return {
+        "note": "change_1m / change_3m: % (percentage points for BI rate and inflation). "
+                "Stale values are old: say so. Cite the source and date.",
+        "indicators": [
+            {**i.model_dump(mode="json", exclude={"history", "links"}),
+             "links": [{"label": lk.label, "sign": lk.sign, "why": lk.why,
+                        "stocks": len(lk.tickers), "examples": lk.tickers[:8]}
+                       for lk in i.links]}
+            for i in await indicators(ctx.session)
+        ],
+    }
+
+
 TOOLS: list[Tool] = [
     Tool(ToolSpec("search_stocks", "Find IDX stocks by code or company name.",
                   {"type": "object", "properties": {
@@ -367,6 +394,12 @@ TOOLS: list[Tool] = [
                       "limit": {"type": "integer", "description": "max 20"}}}),
          get_my_news,
          personal=True),
+    Tool(ToolSpec("get_macro", "Economy indicators: coal, nickel, tin, palm oil, oil, gold, "
+                  "copper, USD/IDR, BI rate, inflation; last value and date, 1- and 3-month "
+                  "change, and the stocks each tends to move (fixed links). With a ticker: "
+                  "the indicators behind that stock and whether the last month helped or hurt.",
+                  {"type": "object", "properties": {"ticker": _TICKER}}),
+         get_macro),
     Tool(ToolSpec("get_watchlist", "The user's watchlist with price and signal per stock.",
                   {"type": "object", "properties": {}}), get_watchlist, personal=True),
     Tool(ToolSpec("get_portfolio", "The user's holdings, invested amount, market value, "
