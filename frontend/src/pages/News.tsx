@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { NewsScope, NewsTopic } from '../api'
 import NewsList, { TOPIC_LABELS } from '../components/news/NewsList'
 import PolicyTimeline from '../components/news/PolicyTimeline'
+import WorldWeek from '../components/news/WorldWeek'
 import SubTabs from '../components/SubTabs'
 import Pagination from '../components/Pagination'
 import PageHeader from '../components/ui/PageHeader'
@@ -34,10 +35,11 @@ const SECTORS = [
 ]
 const TOPICS = Object.keys(TOPIC_LABELS).filter((t): t is NewsTopic => t in TOPIC_LABELS)
 
-type View = 'headlines' | 'policy'
+type View = 'headlines' | 'policy' | 'world'
 const VIEWS: { value: View; label: string }[] = [
   { value: 'headlines', label: 'Headlines' },
   { value: 'policy', label: 'Policy timeline' },
+  { value: 'world', label: 'World this week' },
 ]
 
 export default function News() {
@@ -47,12 +49,18 @@ export default function News() {
     <div className="page">
       <PageHeader
         title="News"
-        subtitle="Business headlines matched to IDX stocks, topics and government policy"
+        subtitle="Business headlines matched to IDX stocks, government policy and world events"
       />
       <div className="mb-4">
         <SubTabs options={VIEWS} value={view} onChange={setView} />
       </div>
-      {view === 'policy' ? <PolicyTimeline /> : <Headlines />}
+      {view === 'policy' ? (
+        <PolicyTimeline />
+      ) : view === 'world' ? (
+        <WorldWeek />
+      ) : (
+        <Headlines />
+      )}
     </div>
   )
 }

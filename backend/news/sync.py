@@ -6,6 +6,7 @@ and topics they mention, raise "Company news" alerts, and forget old headlines.
 """
 
 import logging
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from sqlalchemy import delete, select
@@ -19,7 +20,8 @@ from news.feeds import FEEDS, Headline, fetch
 from news.matching import TOPIC_KEYWORDS, StockMatcher, join_topics, split_topics, topics_of
 from news.models import NewsArticle, NewsMention
 from news.policy import kinds_of, themes_of
-from news.schemas import COMPANY_EVENTS
+from news.schemas import COMPANY_EVENTS, WORLD_SOURCES
+from news.world import events_of
 
 log = logging.getLogger("bursa.news")
 
@@ -31,14 +33,26 @@ def _ordered(topics: list[str]) -> list[str]:
     return sorted({t for t in topics if t in _ORDER}, key=_ORDER.index)
 
 
-def tag(text: str) -> tuple[list[str], list[str], list[str]]:
-    """Topics, policy kinds and themes of a headline. A policy kind makes it a
-    policy story even when no general policy word matched."""
+@dataclass(frozen=True)
+class Tags:
+    topics: list[str]
+    kinds: list[str]
+    themes: list[str]
+    events: list[str]
+
+
+def tag(text: str) -> Tags:
+    """Topics, policy kinds, themes and world events of a headline. A policy kind
+    makes it a policy story, a world event a global one, even when no general
+    topic word matched."""
     topics = topics_of(text)
     kinds: list[str] = list(kinds_of(text))
+    events: list[str] = list(events_of(text))
     if kinds:
         topics = _ordered([*topics, "policy"])
-    return topics, kinds, themes_of(text)
+    if events:
+        topics = _ordered([*topics, "global"])
+    return Tags(topics, kinds, themes_of(text), events)
 
 
 async def retag(limit: int = 5000) -> int:
@@ -48,10 +62,11 @@ async def retag(limit: int = 5000) -> int:
             select(NewsArticle).where(NewsArticle.themes.is_(None)).limit(limit)
         )).scalars().all()
         for a in rows:
-            topics, kinds, themes = tag(f"{a.title}\n{a.summary or ''}")
-            a.topics = join_topics(_ordered([*split_topics(a.topics), *topics]))
-            a.policy_kinds = join_topics(kinds)
-            a.themes = join_topics(themes)
+            t = tag(f"{a.title}\n{a.summary or ''}")
+            a.topics = join_topics(_ordered([*split_topics(a.topics), *t.topics]))
+            a.policy_kinds = join_topics(t.kinds)
+            a.themes = join_topics(t.themes)
+            a.world_events = join_topics(t.events)
         await session.commit()
     return len(rows)
 
@@ -64,7 +79,9 @@ async def store(
     (a feed resurfacing an old story mustn't alert)."""
     if not headlines:
         return []
-    unique = {h.url: h for h in headlines}  # the same article in two feeds
+    unique: dict[str, Headline] = {}
+    for h in headlines:  # the same article in two feeds: the first (domestic) one wins
+        unique.setdefault(h.url, h)
     async with AsyncSessionLocal() as session:
         seen = set((
             await session.execute(
@@ -77,13 +94,19 @@ async def store(
         names = dict((await session.execute(select(Stock.ticker, Stock.name))).tuples().all())
         matcher = StockMatcher(names)
         events: list[tuple[str, str]] = []
+        stored = 0
         for h in fresh:
             text = f"{h.title}\n{h.summary or ''}"
-            topics, kinds, themes = tag(text)
+            t = tag(text)
+            if h.source in WORLD_SOURCES and not t.events:
+                continue  # world news is kept only for the big events
+            topics = t.topics
             tickers = matcher.tickers(text)
             article = NewsArticle(source=h.source, url=h.url, title=h.title, summary=h.summary,
                                   published_at=h.published_at, topics=join_topics(topics),
-                                  policy_kinds=join_topics(kinds), themes=join_topics(themes))
+                                  policy_kinds=join_topics(t.kinds), themes=join_topics(t.themes),
+                                  world_events=join_topics(t.events))
+            stored += 1
             session.add(article)
             await session.flush()
             for t in tickers:
@@ -92,7 +115,7 @@ async def store(
             if recent and COMPANY_EVENTS.intersection(topics):
                 events.extend((t, h.title) for t in tickers)
         await session.commit()
-    log.info("News: %d new headline(s)", len(fresh))
+    log.info("News: %d new headline(s)", stored)
     return events
 
 

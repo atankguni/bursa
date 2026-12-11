@@ -1,7 +1,9 @@
 import type { MacroDriver, MacroIndicator, MacroPoint } from '../../api'
 import { fmtDay, fmtNum } from '../../lib/format'
 
-type Shape = Pick<MacroIndicator, 'unit' | 'frequency' | 'change_kind'>
+type Shape = Pick<MacroIndicator, 'unit' | 'change_kind'> & {
+  frequency?: MacroIndicator['frequency'] | undefined
+}
 
 /** The value with its unit: "146.4 USD/t", "18,385 IDR", "6.00%". */
 export function fmtMacroValue(i: Shape, v: number): string {

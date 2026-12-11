@@ -35,7 +35,10 @@ from news.schemas import (
     SourceOut,
     ThemeOut,
     Topic,
+    WorldEvent,
+    WorldWeek,
 )
+from news.world_week import world_week
 from schemas import stock_code
 
 router = APIRouter(prefix="/api/news", tags=["news"])
@@ -53,6 +56,7 @@ async def list_news(
     policy: bool = Query(False, description="Only government policy and regulation"),
     policy_kind: PolicyKind | None = None,
     theme: str | None = Query(None, max_length=24, description="A code from /themes"),
+    world_event: WorldEvent | None = None,
     affects: str | None = Query(
         None, max_length=12,
         description="Policy headlines for this stock: about its themes or naming it"),
@@ -66,7 +70,8 @@ async def list_news(
     if theme is not None and not is_theme(theme):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Unknown theme: {theme}")
     tickers = {stock_code(ticker)} if ticker else await scope_tickers(session, user.id, scope)
-    query = filtered(tickers, topic, source, q, with_stocks, sector, policy, policy_kind, theme)
+    query = filtered(tickers, topic, source, q, with_stocks, sector, policy, policy_kind, theme,
+                     world_event)
     if affects:
         code = stock_code(affects)
         query = affecting(query, code, await stock_themes(session, code))
@@ -82,6 +87,17 @@ async def list_news(
     last = (await session.execute(select(func.max(NewsArticle.fetched_at)))).scalar_one()
     return NewsPage(items=await to_items(session, rows), total=total, limit=limit,
                     offset=offset, last_fetched_at=last)
+
+
+@router.get("/world", response_model=WorldWeek)
+async def world(
+    days: int = Query(7, ge=1, le=30),
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(current_user),
+) -> WorldWeek:
+    """Big global events of the last `days`, the indicators they usually move and how
+    those moved, the stocks exposed through them, and the user's own exposure."""
+    return await world_week(session, user.id, days)
 
 
 @router.get("/themes", response_model=list[ThemeOut])

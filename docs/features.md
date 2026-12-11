@@ -199,7 +199,7 @@ backtest (see [Development](development.md#signal-backtest)).
 ## News
 
 - **News** page: business headlines from **CNBC Indonesia**, **ANTARA** and **IDX
-  Channel** (their RSS feeds), fetched by the worker every 30 minutes (06:00-22:00 WIB) and
+  Channel** (their RSS feeds; world news, see World events), fetched by the worker every 30 minutes (06:00-22:00 WIB) and
   kept 120 days. Only the headline, link, time and the feed's short summary are stored;
   the title links to the full story on the source's site.
 - Each headline is matched to **IDX stocks** (the code in capitals, the company name, or a
@@ -243,6 +243,24 @@ backtest (see [Development](development.md#signal-backtest)).
   again once for policy headlines.
 - Headlines stored before this are tagged by the next news sync.
 - The assistant's news tools take `policy` and `theme`.
+
+## World events
+
+- Headlines about **big global events** are tagged: war and conflict, sanctions, trade
+  disputes and tariffs, central banks (the Fed, ECB, BOJ…), China's economy, OPEC and oil
+  supply. War words count only in the title, and "trade war" or "price war" isn't a war.
+- World news comes from **BBC News**, **Al Jazeera** and **CNBC** (their RSS feeds), kept
+  only for headlines about one of these events; Indonesian headlines are tagged too.
+- **News → World this week** (or 14 / 30 days), per event: the headline count and the
+  latest headlines; **what it moves**: the indicators the event usually moves (oil, gold,
+  coal, nickel, copper, CPO, USD/IDR, BI-Rate), the usual direction and why, and how each
+  actually moved (1 week; 1 month for monthly ones); the **stocks exposed** through those
+  indicators; and **your stocks** (holdings and watchlist) with tailwind or headwind from
+  the actual move.
+- Events reach IDX stocks **only through the indicators** and their fixed links (see
+  Economy and commodities), never directly (`backend/news/world.py`).
+- Headlines carry a **World · event** label; the news API filters by `world_event`.
+- The assistant reads it with `get_world_events` (and `get_news` takes `world_event`).
 
 ## Economy and commodities
 

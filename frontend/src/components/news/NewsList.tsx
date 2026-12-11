@@ -14,6 +14,7 @@ import {
   type NewsPolicyKind,
   type NewsTopic,
   type Stock,
+  type WorldEvent,
 } from '../../api'
 import { errorMessage } from '../../api/client'
 import { useNewsThemes } from '../../hooks'
@@ -48,6 +49,15 @@ export const POLICY_KIND_LABELS: Record<NewsPolicyKind, string> = {
   price: 'Price controls',
   permit: 'Permits and quotas',
   market_rule: 'OJK / IDX rules',
+}
+
+export const WORLD_EVENT_LABELS: Record<WorldEvent, string> = {
+  war: 'War and conflict',
+  sanctions: 'Sanctions',
+  trade: 'Trade disputes and tariffs',
+  central_bank: 'Central banks',
+  china: "China's economy",
+  opec: 'OPEC and oil supply',
 }
 
 const COMPANY_EVENTS: NewsTopic[] = [
@@ -150,6 +160,14 @@ function Article({
             Company event
           </span>
         )}
+        {item.world_events.map((e) => (
+          <span
+            key={e}
+            className="rounded-xs bg-sky-500/15 px-1.5 py-px font-medium text-sky-700 dark:text-sky-400"
+          >
+            World · {WORLD_EVENT_LABELS[e]}
+          </span>
+        ))}
         {item.policy_kinds.map((k) => (
           <span
             key={k}

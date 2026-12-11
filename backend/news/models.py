@@ -38,6 +38,10 @@ class NewsArticle(Base):
         String(200), default=",", server_default=",", nullable=False
     )
     themes: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    # Big global events (news/world.py), same format.
+    world_events: Mapped[str] = mapped_column(
+        String(100), default=",", server_default=",", nullable=False
+    )
     # The AI's explanation (news.schemas.Explanation as JSON), made on request once.
     explanation: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     fetched_at: Mapped[datetime] = created_at_column()

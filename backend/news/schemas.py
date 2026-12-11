@@ -5,12 +5,14 @@ API models for news: headlines from Indonesian business-news RSS feeds, the
 stocks and topics they mention, and the AI's explanation of one article.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal, TypeIs, get_args
 
 from schemas import Schema
 
-NewsSource = Literal["cnbc", "antara", "idxchannel"]
+NewsSource = Literal["cnbc", "antara", "idxchannel", "bbc", "aljazeera", "cnbcworld"]
+# World feeds: kept only for headlines about a big global event (news/world.py).
+WORLD_SOURCES: frozenset[str] = frozenset({"bbc", "aljazeera", "cnbcworld"})
 
 # What an article is about (keyword rules in news/matching.py). The first group
 # are company events, the kind of thing IDX announcements (keterbukaan informasi)
@@ -48,6 +50,15 @@ _KINDS: frozenset[str] = frozenset(get_args(PolicyKind))
 
 def is_kind(value: str) -> TypeIs[PolicyKind]:
     return value in _KINDS
+
+
+# Big global events (news/world.py); they reach IDX stocks only through indicators.
+WorldEvent = Literal["war", "sanctions", "trade", "central_bank", "china", "opec"]
+_EVENTS: frozenset[str] = frozenset(get_args(WorldEvent))
+
+
+def is_event(value: str) -> TypeIs[WorldEvent]:
+    return value in _EVENTS
 
 
 Scope = Literal["all", "holdings", "watchlist", "mine"]
@@ -93,6 +104,7 @@ class NewsItem(Schema):
     topics: list[Topic] = []
     policy_kinds: list[PolicyKind] = []
     themes: list[str] = []  # theme codes (GET /api/news/themes)
+    world_events: list[WorldEvent] = []
     explanation: Explanation | None = None
 
 
@@ -110,6 +122,55 @@ class ThemeOut(Schema):
     code: str
     label: str
     tickers: list[str]
+
+
+class WorldIndicator(Schema):
+    """An indicator a world event usually moves, and how it actually moved."""
+
+    code: str
+    name: str
+    unit: str
+    change_kind: Literal["pct", "points"]
+    usually: Literal["up", "down", "either"]
+    why: str
+    change: float | None  # over `span`
+    span: Literal["1W", "1M"]  # 1M for monthly and admin-set indicators
+    last_day: date | None
+    stale: bool
+
+
+class WorldSector(Schema):
+    """Stocks exposed through one indicator (a macro link)."""
+
+    indicator: str
+    label: str
+    sign: Literal[1, -1]
+    tickers: list[str]
+
+
+class WorldMine(Schema):
+    """One of your stocks exposed through an indicator, and what its move meant."""
+
+    ticker: str
+    indicator: str
+    label: str
+    effect: Literal["tailwind", "headwind", "flat", "unknown"]
+
+
+class WorldEventOut(Schema):
+    kind: WorldEvent
+    label: str
+    count: int
+    headlines: list[NewsItem]  # the latest few
+    indicators: list[WorldIndicator]
+    sectors: list[WorldSector]
+    mine: list[WorldMine]  # holdings and watchlist
+
+
+class WorldWeek(Schema):
+    days: int
+    since: datetime
+    events: list[WorldEventOut]  # most headlines first
 
 
 class SourceOut(Schema):

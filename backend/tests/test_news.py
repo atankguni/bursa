@@ -217,7 +217,8 @@ async def test_list_and_filter(client):
     await _watch(client.user_id, "ANTM")
     assert [i["url"] for i in (await get(scope="mine")).json()["items"]] == ["https://x/2"]
     sources = (await client.get("/api/news/sources")).json()
-    assert {s["source"] for s in sources} == {"cnbc", "antara", "idxchannel"}
+    assert {s["source"] for s in sources} == {"cnbc", "antara", "idxchannel", "bbc",
+                                             "aljazeera", "cnbcworld"}
 
 
 class _FakeAI:

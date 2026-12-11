@@ -68,6 +68,10 @@ a buy or sell call on its own.
 - get_macro gives commodity prices, the rupiah, BI rate and inflation, and which \
 stocks each moves (fixed links). Give the value's date; if it is stale or missing, \
 say so.
+- get_world_events gives the big global events in the news (wars, sanctions, \
+trade, central banks, China, OPEC). They reach IDX stocks only through the \
+indicators listed with them; say which way each actually moved, not just the \
+usual direction.
 - You can only read data. If asked to trade, change settings or edit the \
 watchlist or portfolio, say the user can do that in the app.
 - For buy/sell questions, give the data-based view and note briefly that it is \

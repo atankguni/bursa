@@ -40,6 +40,9 @@ SOURCES: dict[NewsSource, tuple[str, str]] = {
     "cnbc": ("CNBC Indonesia", "https://www.cnbcindonesia.com"),
     "antara": ("ANTARA", "https://www.antaranews.com"),
     "idxchannel": ("IDX Channel", "https://www.idxchannel.com"),
+    "bbc": ("BBC News", "https://www.bbc.com/news"),
+    "aljazeera": ("Al Jazeera", "https://www.aljazeera.com"),
+    "cnbcworld": ("CNBC", "https://www.cnbc.com"),
 }
 
 FEEDS: list[Feed] = [
@@ -48,6 +51,11 @@ FEEDS: list[Feed] = [
     Feed("antara", "https://www.antaranews.com/rss/ekonomi-bursa.xml"),
     Feed("antara", "https://www.antaranews.com/rss/ekonomi.xml"),
     Feed("idxchannel", "https://www.idxchannel.com/rss"),
+    # World news: only headlines about a big global event are kept.
+    Feed("bbc", "https://feeds.bbci.co.uk/news/world/rss.xml"),
+    Feed("aljazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
+    Feed("cnbcworld", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362"),
+    Feed("cnbcworld", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258"),
 ]
 
 

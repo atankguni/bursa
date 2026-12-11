@@ -1229,6 +1229,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/news/world': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * World
+     * @description Big global events of the last `days`, the indicators they usually move and how
+     *     those moved, the stocks exposed through them, and the user's own exposure.
+     */
+    get: operations['world_api_news_world_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/news/{article_id}/explain': {
     parameters: {
       query?: never
@@ -3395,7 +3416,7 @@ export interface components {
        * Source
        * @enum {string}
        */
-      source: 'cnbc' | 'antara' | 'idxchannel'
+      source: 'cnbc' | 'antara' | 'idxchannel' | 'bbc' | 'aljazeera' | 'cnbcworld'
       /** Source Name */
       source_name: string
       /** Summary */
@@ -3431,6 +3452,11 @@ export interface components {
       )[]
       /** Url */
       url: string
+      /**
+       * World Events
+       * @default []
+       */
+      world_events: ('war' | 'sanctions' | 'trade' | 'central_bank' | 'china' | 'opec')[]
     }
     /** NewsPage */
     NewsPage: {
@@ -4122,7 +4148,7 @@ export interface components {
        * Source
        * @enum {string}
        */
-      source: 'cnbc' | 'antara' | 'idxchannel'
+      source: 'cnbc' | 'antara' | 'idxchannel' | 'bbc' | 'aljazeera' | 'cnbcworld'
       /** Url */
       url: string
     }
@@ -4759,6 +4785,107 @@ export interface components {
       syncing: boolean
       /** Ticker */
       ticker: string
+    }
+    /** WorldEventOut */
+    WorldEventOut: {
+      /** Count */
+      count: number
+      /** Headlines */
+      headlines: components['schemas']['NewsItem'][]
+      /** Indicators */
+      indicators: components['schemas']['WorldIndicator'][]
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: 'war' | 'sanctions' | 'trade' | 'central_bank' | 'china' | 'opec'
+      /** Label */
+      label: string
+      /** Mine */
+      mine: components['schemas']['WorldMine'][]
+      /** Sectors */
+      sectors: components['schemas']['WorldSector'][]
+    }
+    /**
+     * WorldIndicator
+     * @description An indicator a world event usually moves, and how it actually moved.
+     */
+    WorldIndicator: {
+      /** Change */
+      change: number | null
+      /**
+       * Change Kind
+       * @enum {string}
+       */
+      change_kind: 'pct' | 'points'
+      /** Code */
+      code: string
+      /** Last Day */
+      last_day: string | null
+      /** Name */
+      name: string
+      /**
+       * Span
+       * @enum {string}
+       */
+      span: '1W' | '1M'
+      /** Stale */
+      stale: boolean
+      /** Unit */
+      unit: string
+      /**
+       * Usually
+       * @enum {string}
+       */
+      usually: 'up' | 'down' | 'either'
+      /** Why */
+      why: string
+    }
+    /**
+     * WorldMine
+     * @description One of your stocks exposed through an indicator, and what its move meant.
+     */
+    WorldMine: {
+      /**
+       * Effect
+       * @enum {string}
+       */
+      effect: 'tailwind' | 'headwind' | 'flat' | 'unknown'
+      /** Indicator */
+      indicator: string
+      /** Label */
+      label: string
+      /** Ticker */
+      ticker: string
+    }
+    /**
+     * WorldSector
+     * @description Stocks exposed through one indicator (a macro link).
+     */
+    WorldSector: {
+      /** Indicator */
+      indicator: string
+      /** Label */
+      label: string
+      /**
+       * Sign
+       * @enum {integer}
+       */
+      sign: 1 | -1
+      /** Tickers */
+      tickers: string[]
+    }
+    /** WorldWeek */
+    WorldWeek: {
+      /** Days */
+      days: number
+      /** Events */
+      events: components['schemas']['WorldEventOut'][]
+      /**
+       * Since
+       * Format: date-time
+       */
+      since: string
     }
   }
   responses: never
@@ -6684,7 +6811,8 @@ export interface operations {
               | 'global'
             )
           | null
-        source?: ('cnbc' | 'antara' | 'idxchannel') | null
+        source?:
+          ('cnbc' | 'antara' | 'idxchannel' | 'bbc' | 'aljazeera' | 'cnbcworld') | null
         q?: string | null
         /** @description Only headlines that mention an IDX stock */
         with_stocks?: boolean
@@ -6706,6 +6834,8 @@ export interface operations {
           | null
         /** @description A code from /themes */
         theme?: string | null
+        world_event?:
+          ('war' | 'sanctions' | 'trade' | 'central_bank' | 'china' | 'opec') | null
         /** @description Policy headlines for this stock: about its themes or naming it */
         affects?: string | null
         limit?: number
@@ -6773,6 +6903,37 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['ThemeOut'][]
+        }
+      }
+    }
+  }
+  world_api_news_world_get: {
+    parameters: {
+      query?: {
+        days?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WorldWeek']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
         }
       }
     }

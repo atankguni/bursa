@@ -265,7 +265,7 @@ async def _news(ctx: ToolContext, args: dict[str, Any], mine: bool) -> object:
     from news.models import NewsArticle
     from news.policy import BY_THEME, is_theme
     from news.queries import filtered, scope_tickers, to_items
-    from news.schemas import is_topic
+    from news.schemas import is_event, is_topic
 
     ticker = None if mine or not args.get("ticker") else _ticker(args["ticker"])
     raw_topic = str(args.get("topic") or "")
@@ -273,12 +273,15 @@ async def _news(ctx: ToolContext, args: dict[str, Any], mine: bool) -> object:
     raw_theme = str(args.get("theme") or "")
     theme = raw_theme if is_theme(raw_theme) else None
     policy = bool(args.get("policy")) or theme is not None
+    raw_event = str(args.get("world_event") or "")
+    world_event = raw_event if is_event(raw_event) else None
     days = int(_float(args, "days") or 14)
     limit = max(1, min(int(_float(args, "limit") or 10), 20))
     tickers = {ticker} if ticker else (
         await scope_tickers(ctx.session, ctx.user_id, "mine") if mine else None
     )
-    query = filtered(tickers, topic, policy=policy, theme=theme).where(
+    query = filtered(tickers, topic, policy=policy, theme=theme,
+                     world_event=world_event).where(
         NewsArticle.published_at >= utcnow() - timedelta(days=max(1, min(days, 120)))
     )
     rows = list((await ctx.session.execute(
@@ -292,6 +295,7 @@ async def _news(ctx: ToolContext, args: dict[str, Any], mine: bool) -> object:
              "url": i.url, "summary": i.summary, "stocks": i.tickers, "topics": i.topics,
              "policy_kinds": i.policy_kinds,
              "themes": [BY_THEME[t].label for t in i.themes],
+             "world_events": i.world_events,
              "ai_reading": i.explanation.model_dump(include={"summary", "effects", "policy"})
              if i.explanation else None}
             for i in items
@@ -305,6 +309,31 @@ async def get_news(ctx: ToolContext, args: dict[str, Any]) -> object:
 
 async def get_my_news(ctx: ToolContext, args: dict[str, Any]) -> object:
     return await _news(ctx, args, mine=True)
+
+
+async def get_world_events(ctx: ToolContext, args: dict[str, Any]) -> object:
+    """Big global events of the last days and how they reach IDX stocks."""
+    from news.world_week import world_week
+
+    days = max(1, min(int(_float(args, "days") or 7), 30))
+    week = await world_week(ctx.session, ctx.user_id, days)
+    return {
+        "note": "Events reach IDX stocks only through these indicators and their fixed "
+                "links. usually = the usual direction; change = what actually happened "
+                "(% or points, over span). Cite headlines with source and date.",
+        "days": days,
+        "events": [
+            {"event": e.label, "headlines": e.count,
+             "latest": [{"title": h.title, "source": h.source_name,
+                         "published_at": h.published_at.isoformat(), "url": h.url}
+                        for h in e.headlines],
+             "indicators": [i.model_dump(mode="json") for i in e.indicators],
+             "exposed": [{"stocks": s.label, "via": s.indicator,
+                          "gains_when_it_rises": s.sign > 0, "count": len(s.tickers),
+                          "examples": s.tickers[:8]} for s in e.sectors]}
+            for e in week.events
+        ],
+    }
 
 
 async def get_macro(ctx: ToolContext, args: dict[str, Any]) -> object:
@@ -396,6 +425,8 @@ TOOLS: list[Tool] = [
                       "topic": {"type": "string"},
                       "policy": {"type": "boolean"},
                       "theme": {"type": "string"},
+                      "world_event": {"type": "string", "description":
+                                      "war, sanctions, trade, central_bank, china, opec"},
                       "days": {"type": "integer", "description": "1-120, default 14"},
                       "limit": {"type": "integer", "description": "max 20"}}}),
          get_news),
@@ -405,10 +436,19 @@ TOOLS: list[Tool] = [
                       "topic": {"type": "string"},
                       "policy": {"type": "boolean"},
                       "theme": {"type": "string"},
+                      "world_event": {"type": "string", "description":
+                                      "war, sanctions, trade, central_bank, china, opec"},
                       "days": {"type": "integer", "description": "1-120, default 14"},
                       "limit": {"type": "integer", "description": "max 20"}}}),
          get_my_news,
          personal=True),
+    Tool(ToolSpec("get_world_events", "Big global events in the news over the last days "
+                  "(wars, sanctions, trade disputes, central banks, China's economy, OPEC): "
+                  "headline counts and the latest, the indicators each usually moves and how "
+                  "they actually moved, and the IDX stocks exposed through them.",
+                  {"type": "object", "properties": {
+                      "days": {"type": "integer", "description": "1-30, default 7"}}}),
+         get_world_events),
     Tool(ToolSpec("get_macro", "Economy indicators: coal, nickel, tin, palm oil, oil, gold, "
                   "copper, USD/IDR, BI rate, inflation; last value and date, 1- and 3-month "
                   "change, and the stocks each tends to move (fixed links). With a ticker: "

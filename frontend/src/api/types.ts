@@ -137,6 +137,9 @@ export type NewsScope = 'all' | 'holdings' | 'watchlist' | 'mine'
 export type NewsTheme = Schemas['ThemeOut']
 export type NewsPolicyKind = NewsItem['policy_kinds'][number]
 export type PolicyReading = Schemas['PolicyReading']
+export type WorldWeek = Schemas['WorldWeek']
+export type WorldEventInfo = Schemas['WorldEventOut']
+export type WorldEvent = WorldEventInfo['kind']
 
 // --- Economy indicators (macro) ---------------------------------------------
 export type MacroIndicator = Schemas['IndicatorOut']

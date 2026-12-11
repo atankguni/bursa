@@ -8,6 +8,8 @@ import type {
   NewsSource,
   NewsSourceInfo,
   NewsTheme,
+  WorldEvent,
+  WorldWeek,
   NewsTopic,
 } from './types'
 
@@ -26,6 +28,7 @@ export interface NewsFilters {
   policy_kind?: NewsPolicyKind | undefined
   /** A theme code (fetchNewsThemes). */
   theme?: string | undefined
+  world_event?: WorldEvent | undefined
   /** Policy headlines for this stock: about its themes, or naming it. */
   affects?: string | undefined
   limit?: number
@@ -37,6 +40,12 @@ export async function fetchNews(filters: NewsFilters): Promise<NewsPage> {
     Object.entries(filters).filter(([, v]) => v !== undefined && v !== ''),
   )
   const { data } = await api.get<NewsPage>('/api/news', { params })
+  return data
+}
+
+/** Big global events of the last `days` and how they reach IDX stocks. */
+export async function fetchWorldWeek(days: number): Promise<WorldWeek> {
+  const { data } = await api.get<WorldWeek>('/api/news/world', { params: { days } })
   return data
 }
 

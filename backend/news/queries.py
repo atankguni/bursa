@@ -21,6 +21,8 @@ from news.schemas import (
     Scope,
     ThemeOut,
     Topic,
+    WorldEvent,
+    is_event,
     is_kind,
     is_topic,
 )
@@ -72,6 +74,7 @@ async def to_items(session: AsyncSession, rows: list[NewsArticle]) -> list[NewsI
             topics=[t for t in split_topics(a.topics) if is_topic(t)],
             policy_kinds=[k for k in split_topics(a.policy_kinds) if is_kind(k)],
             themes=[t for t in split_topics(a.themes or ",") if t in BY_THEME],
+            world_events=[e for e in split_topics(a.world_events) if is_event(e)],
             explanation=Explanation.model_validate(a.explanation) if a.explanation else None,
         )
         for a in rows
@@ -88,8 +91,11 @@ def filtered(
     policy: bool = False,
     policy_kind: PolicyKind | None = None,
     theme: str | None = None,
+    world_event: WorldEvent | None = None,
 ) -> Select[NewsArticle]:
     query = select(NewsArticle)
+    if world_event:
+        query = query.where(NewsArticle.world_events.like(f"%,{world_event},%"))
     if policy or policy_kind:
         query = query.where(NewsArticle.policy_kinds != ",")
     if policy_kind:
