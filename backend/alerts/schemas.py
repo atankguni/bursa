@@ -25,6 +25,9 @@ AlertType = Literal[
     # A big move in an indicator linked to the stock (macro/indicators.py): threshold =
     # % move, default 5; rates and inflation alert on a 0.25-point change.
     "macro_move",
+    # A new government-policy headline about the stock's part of the market (its
+    # themes, news/policy.py) or naming it. One event per headline per user.
+    "policy_news",
 ]
 
 
@@ -32,6 +35,13 @@ class AlertIn(Schema):
     ticker: StockCode
     type: AlertType
     threshold: float | None = None
+
+
+class PolicyForMineOut(Schema):
+    """Policy alerts added for the user's holdings and watchlist."""
+
+    created: list[str]  # tickers that got one now
+    already: int  # stocks that had one (on or paused)
 
 
 class AlertOut(Schema):

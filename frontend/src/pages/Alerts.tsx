@@ -1,8 +1,14 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { BellRing, Trash2 } from 'lucide-react'
+import { BellRing, Landmark, Trash2 } from 'lucide-react'
 import EmptyState from '../components/ui/EmptyState'
-import { createAlert, deleteAlert, toggleAlert, type AlertType } from '../api'
+import {
+  addPolicyAlertsForMine,
+  createAlert,
+  deleteAlert,
+  toggleAlert,
+  type AlertType,
+} from '../api'
 import { useAlertEvents, useAlerts, useStocks } from '../hooks'
 import { useAuth } from '../lib/auth'
 import { fmtShortDateTime } from '../lib/format'
@@ -44,6 +50,19 @@ export default function Alerts() {
     },
   })
   const toggle = useMutation({ mutationFn: toggleAlert, onSuccess: invalidate })
+  const policyForMine = useMutation({
+    mutationFn: addPolicyAlertsForMine,
+    onSuccess: (r) => {
+      void invalidate()
+      toast(
+        r.created.length
+          ? `Policy alerts added for ${r.created.join(', ')}`
+          : r.already
+            ? 'All your stocks already have a policy alert'
+            : 'Hold or watch a stock first',
+      )
+    },
+  })
   const { toast, deleteWithUndo, isDeleting } = useToast()
   const live = alerts.filter((a) => !isDeleting(`alert:${a.id}`))
 
@@ -132,6 +151,28 @@ export default function Alerts() {
           </p>
         )}
 
+        <div className="surface flex flex-wrap items-center gap-3 p-4">
+          <Landmark size={16} className="shrink-0 text-muted" aria-hidden />
+          <p className="min-w-0 flex-1 text-xs text-muted">
+            <span className="font-medium text-ink">
+              Policy for my stocks&rsquo; sectors.
+            </span>{' '}
+            An alert when a new government-policy headline is about the part of the market
+            of a stock you hold or watch (coal, banks, palm oil…), or names it.
+          </p>
+          <button
+            onClick={() => policyForMine.mutate()}
+            disabled={policyForMine.isPending}
+            className="btn btn-secondary btn-sm"
+          >
+            {policyForMine.isPending ? 'Adding…' : 'Turn on for all my stocks'}
+          </button>
+          {policyForMine.isError && (
+            <span className="text-xs text-bear">
+              {errorMessage(policyForMine.error, 'Failed')}
+            </span>
+          )}
+        </div>
         {/* Rules */}
         <div className="surface overflow-hidden">
           <div className="relative overflow-x-auto">

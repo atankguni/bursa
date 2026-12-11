@@ -145,7 +145,9 @@ export default function AlertModal({
                   ? 'When a headline about a company event (results, dividend, rights issue, buyback, suspension, AGM) mentions this stock.'
                   : isMacro
                     ? 'When something linked to this stock (coal for a coal miner, the rupiah for a bank…) moves this much: in a week for daily prices, or a new monthly value. BI rate and inflation: a 0.25-point change. At most every 5 days.'
-                    : 'Checked after each market sync.'}
+                    : type === 'policy_news'
+                      ? 'When a new government-policy headline is about its part of the market (coal, banks, palm oil…) or names it. One alert per headline, listing all your stocks it touches.'
+                      : 'Checked after each market sync.'}
         </p>
       </form>
     </Modal>

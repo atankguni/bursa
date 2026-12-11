@@ -1,5 +1,5 @@
 import { api } from './client'
-import type { Alert, AlertEvent, AlertInput } from './types'
+import type { Alert, AlertEvent, AlertInput, PolicyForMine } from './types'
 import type { NotificationStatus } from './types'
 
 export type { NotificationStatus }
@@ -18,6 +18,12 @@ export async function fetchAlertEvents(limit = 30): Promise<AlertEvent[]> {
 
 export async function createAlert(input: AlertInput): Promise<Alert> {
   const { data } = await api.post<Alert>('/api/alerts', input)
+  return data
+}
+
+/** A policy alert for every held or watched stock without one; returns the new ones. */
+export async function addPolicyAlertsForMine(): Promise<PolicyForMine> {
+  const { data } = await api.post<PolicyForMine>('/api/alerts/policy-for-mine')
   return data
 }
 

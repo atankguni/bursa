@@ -10,7 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from accounts.models import User
 from alerts import notify
 from alerts.models import Alert, AlertEvent
-from alerts.schemas import AlertEventOut, AlertIn, AlertOut, NotificationStatusOut
+from alerts.schemas import (
+    AlertEventOut,
+    AlertIn,
+    AlertOut,
+    NotificationStatusOut,
+    PolicyForMineOut,
+)
 from alerts.service import THRESHOLD_TYPES
 from deps import current_user, get_session, require_admin
 from market.dividends import sync_dividends
@@ -93,6 +99,8 @@ async def create_alert(
                 detail=f"No indicator Bursa follows is linked to {payload.ticker}.",
             )
 
+    if payload.type == "policy_news":
+        payload.threshold = None
     alert = Alert(
         user_id=user.id, ticker=payload.ticker, type=payload.type, threshold=payload.threshold
     )
@@ -100,6 +108,25 @@ async def create_alert(
     await session.commit()
     await session.refresh(alert)
     return AlertOut.model_validate(alert)
+
+
+@router.post("/policy-for-mine", response_model=PolicyForMineOut)
+async def policy_for_mine(
+    session: AsyncSession = Depends(get_session),
+    user: User = Depends(current_user),
+) -> PolicyForMineOut:
+    """A `policy_news` alert for every stock the user holds or watches that has none
+    yet (an existing one, even paused, is left as it is)."""
+    from news.queries import scope_tickers
+
+    mine = await scope_tickers(session, user.id, "mine") or set()
+    have = set((await session.execute(
+        select(Alert.ticker).where(Alert.user_id == user.id, Alert.type == "policy_news")
+    )).scalars().all())
+    created = sorted(mine - have)
+    session.add_all(Alert(user_id=user.id, ticker=t, type="policy_news") for t in created)
+    await session.commit()
+    return PolicyForMineOut(created=created, already=len(mine & have))
 
 
 @router.post("/{alert_id}/toggle", response_model=AlertOut)

@@ -242,6 +242,11 @@ backtest (see [Development](development.md#signal-backtest)).
   groups and stocks Bursa linked to the headline. Explanations made before this are made
   again once for policy headlines.
 - Headlines stored before this are tagged by the next news sync.
+- **Policy for its sector** alerts fire when a new policy headline is about the stock's
+  part of the market or names it. You get one alert per headline, listing every one of
+  your stocks it touches, e.g. "Policy for ADRO, PTBA (coal): …". At most 3 headlines
+  per news fetch, and only headlines from the last 2 days. Alerts → **Turn on for all
+  my stocks** adds one for every holding and watched stock that doesn't have one yet.
 - The assistant's news tools take `policy` and `theme`.
 
 ## World events

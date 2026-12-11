@@ -9,6 +9,7 @@ export const ALERT_TYPES: { value: AlertType; label: string }[] = [
   { value: 'dividend_soon', label: 'Dividend coming up' },
   { value: 'company_news', label: 'Company news' },
   { value: 'macro_move', label: 'Big move in what drives it' },
+  { value: 'policy_news', label: 'Policy for its sector' },
 ]
 
 /** Conditions that need a number (a price, or a % move). */

@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import delete, select
 
-from alerts.service import record_news_alerts
+from alerts.service import record_news_alerts, record_policy_alerts
 from clock import utcnow
 from config import settings
 from database import AsyncSessionLocal
@@ -137,8 +137,10 @@ async def sync_news() -> int:
     headlines: list[Headline] = []
     for feed in FEEDS:
         headlines.extend(await fetch(feed))
-    events = await store(headlines, alert_since=utcnow() - timedelta(days=2))
+    started = utcnow()
+    events = await store(headlines, alert_since=started - timedelta(days=2))
     await record_news_alerts(events)
+    await record_policy_alerts(stored_since=started, published_since=started - timedelta(days=2))
     await retag()
     await prune()
     return len(events)

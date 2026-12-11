@@ -388,6 +388,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/alerts/policy-for-mine': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Policy For Mine
+     * @description A `policy_news` alert for every stock the user holds or watches that has none
+     *     yet (an existing one, even paused, is left as it is).
+     */
+    post: operations['policy_for_mine_api_alerts_policy_for_mine_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/alerts/{alert_id}': {
     parameters: {
       query?: never
@@ -2211,6 +2232,7 @@ export interface components {
         | 'dividend_soon'
         | 'company_news'
         | 'macro_move'
+        | 'policy_news'
     }
     /** AlertOut */
     AlertOut: {
@@ -2241,6 +2263,7 @@ export interface components {
         | 'dividend_soon'
         | 'company_news'
         | 'macro_move'
+        | 'policy_news'
     }
     /**
      * AssistantChatIn
@@ -3793,6 +3816,16 @@ export interface components {
       sources: string[]
       /** Text */
       text: string
+    }
+    /**
+     * PolicyForMineOut
+     * @description Policy alerts added for the user's holdings and watchlist.
+     */
+    PolicyForMineOut: {
+      /** Already */
+      already: number
+      /** Created */
+      created: string[]
     }
     /**
      * PolicyReading
@@ -5910,6 +5943,26 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['NotificationStatusOut']
+        }
+      }
+    }
+  }
+  policy_for_mine_api_alerts_policy_for_mine_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PolicyForMineOut']
         }
       }
     }

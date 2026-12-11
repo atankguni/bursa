@@ -168,7 +168,8 @@ All admin only.
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET/POST | `/api/alerts` | List / create alert rules (`dividend_soon`: threshold = days before the estimated cum date, default 3; `company_news`: no threshold; `macro_move`: % move, default 5, 0.5-50; 400 when no indicator is linked to the stock) |
+| GET/POST | `/api/alerts` | List / create alert rules (`dividend_soon`: threshold = days before the estimated cum date, default 3; `company_news`: no threshold; `macro_move`: % move, default 5, 0.5-50; 400 when no indicator is linked to the stock; `policy_news`: no threshold) |
+| POST   | `/api/alerts/policy-for-mine` | A `policy_news` alert for every held or watched stock without one; returns the tickers added and how many had one |
 | POST   | `/api/alerts/{id}/toggle` | Pause / resume an alert |
 | DELETE | `/api/alerts/{id}` | Delete an alert |
 | GET    | `/api/alerts/events` | Recent triggered alerts |

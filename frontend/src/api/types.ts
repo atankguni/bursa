@@ -157,3 +157,4 @@ export type AdviceOutcome = Schemas['Outcome']
 export type Exposure = Schemas['Exposure']
 export type ExposureRow = Schemas['ExposureRow']
 export type ExposureScope = 'holdings' | 'watchlist' | 'mine'
+export type PolicyForMine = Schemas['PolicyForMineOut']

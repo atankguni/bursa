@@ -9,7 +9,7 @@ snapshots, scored with each user's own investing style.
 """
 
 import logging
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
 
@@ -284,6 +284,104 @@ async def record_news_alerts(mentions: list[tuple[str, str]]) -> int:
     from alerts.emails import send_alert_emails
 
     await send_alert_emails()
+    return created
+
+
+POLICY_PER_RUN = 3  # headlines per user per news fetch
+POLICY_TICKERS_SHOWN = 4
+
+
+async def record_policy_alerts(stored_since: datetime, published_since: datetime) -> int:
+    """`policy_news` alerts: policy headlines stored since `stored_since` (this fetch)
+    and published since `published_since`, about a part of the market (theme) of a
+    stock with the alert, or naming it. One event per user and headline, naming
+    every one of their stocks it touches; at most 3 headlines per user per fetch."""
+    from market.models import StockProfile
+    from news.matching import split_topics
+    from news.models import NewsArticle, NewsMention
+    from news.policy import BY_THEME, themes_for
+
+    async with AsyncSessionLocal() as session:
+        articles = list((await session.execute(
+            select(NewsArticle).where(
+                NewsArticle.policy_kinds != ",",
+                NewsArticle.fetched_at >= stored_since,
+                NewsArticle.published_at >= published_since,
+            ).order_by(NewsArticle.published_at.desc())
+        )).scalars().all())
+        if not articles:
+            return 0
+        alerts = list((await session.execute(
+            select(Alert).where(Alert.active.is_(True), Alert.type == "policy_news")
+            .order_by(Alert.ticker)
+        )).scalars().all())
+        if not alerts:
+            return 0
+        tickers = sorted({a.ticker for a in alerts})
+        profiles = {p.ticker: p for p in (await session.execute(
+            select(StockProfile).where(StockProfile.ticker.in_(tickers))
+        )).scalars().all()}
+        stock_themes = {
+            t: set(themes_for(t, profiles[t].sector if t in profiles else None,
+                              profiles[t].industry if t in profiles else None))
+            for t in tickers
+        }
+        named: dict[int, set[str]] = {}
+        for article_id, ticker in (await session.execute(
+            select(NewsMention.article_id, NewsMention.ticker)
+            .where(NewsMention.article_id.in_([a.id for a in articles]))
+        )).tuples():
+            named.setdefault(article_id, set()).add(ticker)
+
+        by_user: dict[int, list[Alert]] = {}
+        for a in alerts:
+            by_user.setdefault(a.user_id, []).append(a)
+        admins = set((await session.execute(
+            select(User.id).where(User.id.in_(list(by_user)), User.role == "admin")
+        )).scalars().all())
+        emailed: set[int] = set()
+        if mail.configured():
+            wants = await alert_email_settings(session, set(by_user))
+            emailed = {uid for uid, (on, _) in wants.items() if on}
+
+        now = utcnow()
+        outbox: list[str] = []
+        created = 0
+        for user_id, mine in by_user.items():
+            sent = 0
+            for art in articles:
+                if sent >= POLICY_PER_RUN:
+                    break
+                themes = set(split_topics(art.themes or ","))
+                hits = [a for a in mine
+                        if themes & stock_themes[a.ticker] or a.ticker in named.get(art.id, set())]
+                if not hits:
+                    continue
+                codes = [a.ticker for a in hits]
+                shown = ", ".join(codes[:POLICY_TICKERS_SHOWN]) + (
+                    f" +{len(codes) - POLICY_TICKERS_SHOWN}"
+                    if len(codes) > POLICY_TICKERS_SHOWN else "")
+                groups = [BY_THEME[t].label.lower() for t in sorted(themes) if t in BY_THEME]
+                about = f" ({', '.join(groups[:2])})" if groups else ""
+                message = f"Policy for {shown}{about}: {art.title}"[:255]
+                session.add(AlertEvent(user_id=user_id, alert_id=hits[0].id,
+                                       ticker=hits[0].ticker, triggered_at=now, value=None,
+                                       message=message, email_pending=user_id in emailed))
+                for a in hits:
+                    a.last_triggered_at = now
+                created += 1
+                sent += 1
+                if user_id in admins:
+                    outbox.append(message)
+        await session.commit()
+    if created:
+        log.info("Policy alerts: %d event(s) created", created)
+    for message in outbox:
+        await send_quietly(f"🏛️ Bursa: {message}")
+    if created:
+        from alerts.emails import send_alert_emails
+
+        await send_alert_emails()
     return created
 
 
