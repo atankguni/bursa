@@ -41,6 +41,7 @@ from fastapi.responses import JSONResponse
 import mail as mail_service
 from accounts.crypto import ensure_secret
 from accounts.routes import account, admin, auth, preferences, two_factor
+from advisor import routes as advisor_routes
 from alerts import routes as alert_routes
 from assistant import routes as assistant_routes
 from config import settings
@@ -138,6 +139,7 @@ app.include_router(overview.router, dependencies=signed_in)
 app.include_router(alert_routes.router, dependencies=signed_in)
 app.include_router(preferences.router, dependencies=signed_in)
 app.include_router(assistant_routes.router, dependencies=signed_in)
+app.include_router(advisor_routes.router, dependencies=signed_in)
 app.include_router(indices.router, dependencies=signed_in)
 app.include_router(data_health.router, dependencies=admins)  # server internals
 app.include_router(mail_routes.router, dependencies=admins)  # server-wide email setup

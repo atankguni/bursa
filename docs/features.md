@@ -290,6 +290,44 @@ backtest (see [Development](development.md#signal-backtest)).
 - The assistant reads them with `get_macro` (all indicators, or one stock's drivers).
 - News can be filtered **by sector** (headlines that mention a stock in it).
 
+## AI second opinion
+
+- The stock pop-up's **Signal** tab has **AI second opinion**: **buy, hold or sell**
+  with low / medium / high confidence, a short summary, **reasons**, **risks**, **what
+  would change it**, and the **sources** each point rests on, with dates and links.
+- The AI reads only facts Bursa gathers (`backend/advisor/facts.py`), numbered so it
+  must cite them:
+  - **R**: the rating for your style;
+  - **P**: price, 1M / 3M / 1Y return against IHSG, volatility, distance from the
+    1-year high and daily traded value;
+  - **N**: headlines naming the stock (30 days), with their stored Explain reading;
+  - **G**: policy news for its part of the market (90 days);
+  - **M**: the economy indicators linked to it and how they moved;
+  - **W**: this week's world events that reach it through those indicators.
+- Checks on the answer: unknown fact ids are dropped. Confidence is set to low when the
+  app can't rate the stock. "Buy / hold / sell" means add / keep / reduce for a stock
+  you hold, and buy now / wait / avoid for one you don't. The AI knows which only when
+  personal data is on.
+- One assistant question per view. Asking again on the same day returns that view
+  unless you choose **Ask again** or the price has moved on.
+- Every view is kept with the price at the time. **AI views** (`/advice`, "Past views"
+  link) shows each one: the change since, the change after 20 trading days, IHSG over
+  the same days, and whether it **went its way** (a buy beat IHSG, a sell lagged it).
+  Totals are shown per view.
+- **Exposure check** (no AI). Portfolio → Risk shows, per holding:
+  - the rating;
+  - headlines in the last 14 days and their good / bad readings;
+  - policy news;
+  - economy tailwinds and headwinds;
+  - world events this week;
+  - an overall lean.
+- Watchlist → **Ideas** lists the watched stocks where the rating and the evidence point
+  the same way: **lines up: buy** or **lines up: caution**.
+- In the assistant, **get_stock_view** returns the same facts, **check_exposure** the
+  exposure check, and **get_advice_record** past views (the last two need personal
+  data). Buy / sell questions are answered as view, reasons, risks, what would change
+  it, then sources, ending with "a second opinion, not financial advice".
+
 ## Assistant and tools
 
 - **AI assistant**: ask questions in plain language (English or Indonesian) from the

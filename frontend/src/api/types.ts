@@ -146,3 +146,14 @@ export type MacroIndicator = Schemas['IndicatorOut']
 export type MacroDriver = Schemas['DriverOut']
 export type MacroPoint = Schemas['MacroValue']
 export type MacroCode = MacroIndicator['code']
+
+// AI advisor
+export type Advice = Schemas['Advice']
+export type AdviceView = Advice['view']
+export type AdviceSource = Schemas['AdviceSource']
+export type AdvicePoint = Schemas['Point']
+export type AdviceTrackRecord = Schemas['TrackRecord']
+export type AdviceOutcome = Schemas['Outcome']
+export type Exposure = Schemas['Exposure']
+export type ExposureRow = Schemas['ExposureRow']
+export type ExposureScope = 'holdings' | 'watchlist' | 'mine'

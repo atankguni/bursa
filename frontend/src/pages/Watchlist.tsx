@@ -9,6 +9,7 @@ import { fmtCompact, fmtPct, fmtPercent, fmtPrice, fmtRatio } from '../lib/forma
 import BoardBadge from '../components/BoardBadge'
 import TickerName from '../components/TickerName'
 import StockDetailModal from '../components/StockDetailModal'
+import ExposurePanel from '../components/advisor/ExposurePanel'
 import SignalBadge from '../components/SignalBadge'
 import SortHeader, { type SortState } from '../components/SortHeader'
 import EmptyState from '../components/ui/EmptyState'
@@ -360,6 +361,12 @@ export default function Watchlist() {
         Figures are normalized to IDR (foreign-currency filers converted). PBV = market
         cap ÷ book value. RoE = net income ÷ equity.
       </p>
+
+      {items.length > 0 && (
+        <div className="mt-6">
+          <ExposurePanel scope="watchlist" title="Ideas: rating and news line up" ideas />
+        </div>
+      )}
 
       {selected && (
         <StockDetailModal stock={selected} onClose={() => setSelected(null)} />

@@ -30,6 +30,7 @@ bursa/
 │   │                      #   providers + sync, tickers, holidays, IDX site/listing
 │   ├── signals/           # recommendation ratings, screener (+ Sync all), track record, valuation
 │   ├── portfolio/         # transactions, holdings, risk, dividend calendar, watchlist
+│   ├── advisor/           # AI second opinion: facts as cited sources, checked answer, track record, exposure check
 │   ├── news/              # RSS headlines, stock/topic/policy/world-event matching, AI explanations, news alerts
 │   ├── macro/             # commodities, rupiah, BI rate, inflation; links to stocks; World Bank reader
 │   ├── alerts/            # alerts, rating changes, Telegram, the email digest

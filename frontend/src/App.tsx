@@ -20,6 +20,7 @@ const Screener = lazy(() => import('./pages/Screener'))
 const News = lazy(() => import('./pages/News'))
 const Market = lazy(() => import('./pages/Market'))
 const Alerts = lazy(() => import('./pages/Alerts'))
+const AdviceHistory = lazy(() => import('./pages/AdviceHistory'))
 const Browse = lazy(() => import('./pages/Browse'))
 const DataHealth = lazy(() => import('./pages/DataHealth'))
 const Settings = lazy(() => import('./pages/Settings'))
@@ -108,6 +109,7 @@ function Shell({ isAdmin }: { isAdmin: boolean }) {
             <Route path="/news" element={<News />} />
             <Route path="/market" element={<Market />} />
             <Route path="/alerts" element={<Alerts />} />
+            <Route path="/advice" element={<AdviceHistory />} />
             <Route path="/browse" element={<Browse />} />
             {isAdmin && <Route path="/data" element={<DataHealth />} />}
             <Route path="/settings/:section?" element={<Settings />} />

@@ -13,6 +13,7 @@ feature, in `<feature>/models.py`:
   news       headlines from RSS feeds and the stocks they mention
   macro      commodity, currency and rate values (economy indicators)
   alerts     alerts, alert events, last-seen ratings
+  advisor    the AI's buy / hold / sell views, for the track record
   assistant  chats, messages, daily usage
   system     the worker's heartbeat, scheduled jobs, worker tasks, data versions
 
@@ -30,6 +31,7 @@ Column helpers shared by the features: db/columns.py.
 """
 
 from accounts import models as accounts
+from advisor import models as advisor
 from alerts import models as alerts
 from assistant import models as assistant
 from database import Base
@@ -44,6 +46,6 @@ from system import models as system
 metadata = Base.metadata
 
 __all__ = [
-    "accounts", "alerts", "assistant", "macro", "market", "metadata", "news", "portfolio",
-    "signals", "system",
+    "accounts", "advisor", "alerts", "assistant", "macro", "market", "metadata", "news",
+    "portfolio", "signals", "system",
 ]

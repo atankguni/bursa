@@ -146,6 +146,10 @@ All admin only.
 | Method | Path | Description |
 |--------|------|-------------|
 | GET    | `/api/news?scope=&ticker=&topic=&source=&q=&with_stocks=&limit=&offset=` | Headlines, newest first, with the stocks and topics matched and the stored AI explanation. `scope`: all, mine (holdings and watchlist), holdings, watchlist; `ticker` narrows to one stock; `with_stocks` keeps only headlines that mention a stock; `sector` those that mention a stock in that sector; `policy` only government policy; `policy_kind` (export, tax, subsidy, royalty, trade, price, permit, market_rule); `theme` (a code from `/themes`); `affects=TICKER` policy headlines about the stock's themes or naming it; `world_event` (war, sanctions, trade, central_bank, china, opec) |
+| POST   | `/api/advisor/stocks/{ticker}?fresh=` | The AI's second opinion (view, confidence, summary, reasons and risks citing fact ids, what would change it, sources, data dates). Logged; today's view returned again (`reused`) unless `fresh` or the price moved on. One assistant question; 503 when the AI isn't configured, busy or over the daily limit |
+| GET    | `/api/advisor/stocks/{ticker}` | The user's latest view of the stock, or null (no AI) |
+| GET    | `/api/advisor/track-record` | Past views with the price then, since, after 20 trading days and IHSG over the same days; totals per view |
+| GET    | `/api/advisor/exposure?scope=holdings\|watchlist\|mine` | Per stock: rating, recent news and their AI readings, policy news, macro tailwinds/headwinds, world events, lean, and whether rating and evidence line up (no AI) |
 | GET    | `/api/news/world?days=` | Big global events of the last `days` (1-30, default 7): headline count and latest, the indicators each usually moves and how they moved, the stocks exposed through them, and the user's own (holdings and watchlist) with tailwind/headwind |
 | GET    | `/api/news/themes` | The parts of the market policy news is tagged with, and the stocks in each |
 | GET    | `/api/news/sources` | The news sources, with their sites (for credit) |

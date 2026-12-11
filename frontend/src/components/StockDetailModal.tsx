@@ -9,6 +9,7 @@ import CompanyPanel from './CompanyPanel'
 import Modal from './Modal'
 import NewsList from './news/NewsList'
 import StockDrivers from './macro/StockDrivers'
+import AdviceCard from './advisor/AdviceCard'
 import RecommendationPanel from './RecommendationPanel'
 import ChartTab, { useChartOptions } from './stock/ChartTab'
 import StockFacts from './stock/StockFacts'
@@ -168,6 +169,7 @@ export default function StockDetailModal({
               isError={recommendation.isError}
             />
             <StockDrivers ticker={stock.ticker} />
+            <AdviceCard ticker={stock.ticker} />
             {!!news.data?.items.length && (
               <section className="mt-4">
                 <div className="mb-1 flex items-baseline justify-between">

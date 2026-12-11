@@ -248,6 +248,74 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/advisor/exposure': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Exposure
+     * @description Each holding's (or watched stock's) rating, recent news and its AI readings,
+     *     policy news, macro tailwinds and headwinds, and world events this week; and
+     *     whether the rating and the evidence line up. No AI.
+     */
+    get: operations['get_exposure_api_advisor_exposure_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/advisor/stocks/{ticker}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Last View
+     * @description The user's latest view of this stock, if any (no AI).
+     */
+    get: operations['last_view_api_advisor_stocks__ticker__get']
+    put?: never
+    /**
+     * Advise
+     * @description Buy / hold / sell from the AI, reading only Bursa's facts about the stock,
+     *     with reasons, risks and sources. Logged for the track record. Today's view is
+     *     returned again (no question used) unless `fresh` or the price has moved on.
+     */
+    post: operations['advise_api_advisor_stocks__ticker__post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/advisor/track-record': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Track Record
+     * @description The user's past views and what the price did after (vs IHSG).
+     */
+    get: operations['get_track_record_api_advisor_track_record_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/alerts': {
     parameters: {
       query?: never
@@ -2019,6 +2087,94 @@ export interface components {
       /** User Name */
       user_name: string
     }
+    /** Advice */
+    Advice: {
+      /**
+       * Confidence
+       * @enum {string}
+       */
+      confidence: 'low' | 'medium' | 'high'
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      data_dates: components['schemas']['DataDates']
+      /** Id */
+      id: number
+      /** Model */
+      model: string
+      /** Name */
+      name: string
+      /**
+       * Note
+       * @default A second opinion from an AI reading Bursa's data, not financial advice. Check the sources and decide for yourself.
+       */
+      note: string
+      /**
+       * Position
+       * @enum {string}
+       */
+      position: 'held' | 'watchlist' | 'none'
+      /** Price */
+      price: number | null
+      /** Price Day */
+      price_day: string | null
+      /** Provider */
+      provider: string
+      /** Rating */
+      rating: ('Strong Buy' | 'Buy' | 'Hold' | 'Reduce' | 'Avoid') | null
+      /** Reasons */
+      reasons: components['schemas']['Point'][]
+      /**
+       * Reused
+       * @default false
+       */
+      reused: boolean
+      /** Risks */
+      risks: components['schemas']['Point'][]
+      /** Sources */
+      sources: components['schemas']['AdviceSource'][]
+      /**
+       * Style
+       * @enum {string}
+       */
+      style: 'investor' | 'trader'
+      /** Summary */
+      summary: string
+      /** Ticker */
+      ticker: string
+      /**
+       * View
+       * @enum {string}
+       */
+      view: 'buy' | 'hold' | 'sell'
+      /** Would Change */
+      would_change: string[]
+    }
+    /**
+     * AdviceSource
+     * @description One fact the AI was given, cited by `id` (R, P, N1, G1, M-oil, W-war…).
+     */
+    AdviceSource: {
+      /** Day */
+      day: string | null
+      /** Detail */
+      detail: string | null
+      /** Id */
+      id: string
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: 'rating' | 'price' | 'news' | 'policy' | 'macro' | 'world'
+      /** Publisher */
+      publisher: string | null
+      /** Title */
+      title: string
+      /** Url */
+      url: string | null
+    }
     /** AlertEventOut */
     AlertEventOut: {
       /** Alert Id */
@@ -2417,6 +2573,17 @@ export interface components {
       /** Website */
       website: string | null
     }
+    /** DataDates */
+    DataDates: {
+      /** Macro */
+      macro: string | null
+      /** News */
+      news: string | null
+      /** Prices */
+      prices: string | null
+      /** Rating */
+      rating: string | null
+    }
     /**
      * DataHealthOut
      * @description Can the app's data be trusted right now? One status per area.
@@ -2801,6 +2968,56 @@ export interface components {
       provider: string
       /** Summary */
       summary: string
+    }
+    /** Exposure */
+    Exposure: {
+      /**
+       * How To Read
+       * @default Counts from stored data, no AI: news readings come from Explain; tailwinds and headwinds from the economy indicators linked to each stock. 'Lines up' means the rating and the evidence point the same way.
+       */
+      how_to_read: string
+      /** Rows */
+      rows: components['schemas']['ExposureRow'][]
+    }
+    /**
+     * ExposureRow
+     * @description One stock's lines of evidence, without the AI.
+     */
+    ExposureRow: {
+      /** Headwinds */
+      headwinds: string[]
+      /**
+       * Lean
+       * @enum {string}
+       */
+      lean: 'positive' | 'negative' | 'mixed' | 'quiet'
+      /** Lines Up */
+      lines_up: ('buy' | 'caution') | null
+      /** Name */
+      name: string
+      /** News */
+      news: number
+      /** News Negative */
+      news_negative: number
+      /** News Positive */
+      news_positive: number
+      /** Policy */
+      policy: number
+      /**
+       * Position
+       * @enum {string}
+       */
+      position: 'held' | 'watchlist' | 'none'
+      /** Rating */
+      rating: ('Strong Buy' | 'Buy' | 'Hold' | 'Reduce' | 'Avoid') | null
+      /** Strength */
+      strength: ('Weak' | 'Moderate' | 'Strong' | 'Very Strong') | null
+      /** Tailwinds */
+      tailwinds: string[]
+      /** Ticker */
+      ticker: string
+      /** World */
+      world: string[]
     }
     /**
      * FundamentalOut
@@ -3488,6 +3705,51 @@ export interface components {
       /** Title */
       title: string | null
     }
+    /**
+     * Outcome
+     * @description What the price did after a view.
+     */
+    Outcome: {
+      /** After 1M */
+      after_1m: number | null
+      /**
+       * Confidence
+       * @enum {string}
+       */
+      confidence: 'low' | 'medium' | 'high'
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /** Id */
+      id: number
+      /** Index 1M */
+      index_1m: number | null
+      /** Last */
+      last: number | null
+      /** Last Day */
+      last_day: string | null
+      /** Name */
+      name: string
+      /** Price */
+      price: number | null
+      /** Price Day */
+      price_day: string | null
+      /** Rating */
+      rating: ('Strong Buy' | 'Buy' | 'Hold' | 'Reduce' | 'Avoid') | null
+      /** Since */
+      since: number | null
+      /** Ticker */
+      ticker: string
+      /**
+       * View
+       * @enum {string}
+       */
+      view: 'buy' | 'hold' | 'sell'
+      /** Went Its Way */
+      went_its_way: boolean | null
+    }
     /** PasswordChangeIn */
     PasswordChangeIn: {
       /** Current Password */
@@ -3521,6 +3783,16 @@ export interface components {
        * @enum {string}
        */
       role: 'user' | 'admin'
+    }
+    /** Point */
+    Point: {
+      /**
+       * Sources
+       * @default []
+       */
+      sources: string[]
+      /** Text */
+      text: string
     }
     /**
      * PolicyReading
@@ -4484,6 +4756,18 @@ export interface components {
       /** Uri */
       uri: string
     }
+    /** TrackRecord */
+    TrackRecord: {
+      /**
+       * How To Read
+       * @default A buy view went its way when the stock beat IHSG over the next 20 trading days; a sell view when it lagged. Few views mean little: treat it as a log.
+       */
+      how_to_read: string
+      /** Outcomes */
+      outcomes: components['schemas']['Outcome'][]
+      /** Views */
+      views: components['schemas']['ViewRecord'][]
+    }
     /**
      * TrackRecordOut
      * @description How past ratings of this style did over its main horizon.
@@ -4753,6 +5037,24 @@ export interface components {
        * @default []
        */
       years: number[]
+    }
+    /** ViewRecord */
+    ViewRecord: {
+      /** Avg 1M */
+      avg_1m: number | null
+      /** Avg Vs Index */
+      avg_vs_index: number | null
+      /** Matured */
+      matured: number
+      /** N */
+      n: number
+      /**
+       * View
+       * @enum {string}
+       */
+      view: 'buy' | 'hold' | 'sell'
+      /** Went Its Way */
+      went_its_way: number
     }
     /**
      * WatchlistItemOut
@@ -5368,6 +5670,122 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_exposure_api_advisor_exposure_get: {
+    parameters: {
+      query?: {
+        scope?: 'holdings' | 'watchlist' | 'mine'
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Exposure']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  last_view_api_advisor_stocks__ticker__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        ticker: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Advice'] | null
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  advise_api_advisor_stocks__ticker__post: {
+    parameters: {
+      query?: {
+        /** @description Ask again even if there is a view from today */
+        fresh?: boolean
+      }
+      header?: never
+      path: {
+        ticker: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Advice']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  get_track_record_api_advisor_track_record_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TrackRecord']
         }
       }
     }

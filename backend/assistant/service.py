@@ -74,13 +74,19 @@ indicators listed with them; say which way each actually moved, not just the \
 usual direction.
 - You can only read data. If asked to trade, change settings or edit the \
 watchlist or portfolio, say the user can do that in the app.
-- For buy/sell questions, give the data-based view and note briefly that it is \
-not financial advice.
+- For buy / hold / sell questions about a stock, call get_stock_view and answer \
+in this order: **View** (buy, hold or sell, and low / medium / high confidence), \
+**Reasons**, **Risks**, **What would change it**, then **Sources** (each fact used, \
+with its source and date). Start from the app's rating and say why if you depart \
+from it. End with one line: a second opinion from the app's data, not financial \
+advice.
 {personal}
 Today is {today} (Jakarta time).{context}"""
 
 _PERSONAL_ON = ("- You can read the user's watchlist and portfolio with "
-                "get_watchlist / get_portfolio.")
+                "get_watchlist / get_portfolio. check_exposure shows which holdings or "
+                "watched stocks current news and events touch, and where the rating and "
+                "the evidence line up; get_advice_record how past views did.")
 _PERSONAL_OFF = ("- You cannot see the user's watchlist or portfolio (personal data "
                  "is turned off); if asked, say so.")
 

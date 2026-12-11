@@ -34,6 +34,7 @@ import CashPanel from '../components/CashPanel'
 import DividendCalendar from '../components/DividendCalendar'
 import DividendIncomeChart from '../components/DividendIncomeChart'
 import RiskPanel from '../components/RiskPanel'
+import ExposurePanel from '../components/advisor/ExposurePanel'
 import SellCalculator from '../components/SellCalculator'
 import SubTabs from '../components/SubTabs'
 import TransactionModal from '../components/TransactionModal'
@@ -567,7 +568,13 @@ export default function Portfolio() {
               )}
               {tab === 'risk' &&
                 (holdings.length > 0 ? (
-                  <RiskPanel enabled />
+                  <div className="space-y-6">
+                    <RiskPanel enabled />
+                    <ExposurePanel
+                      scope="holdings"
+                      title="What current news and events touch"
+                    />
+                  </div>
                 ) : (
                   <div className="surface">
                     <EmptyState icon={Briefcase} title="Nothing to measure yet">

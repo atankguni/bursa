@@ -9,7 +9,7 @@ offered when `assistant_personal_data` is enabled.
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -251,6 +251,38 @@ async def get_portfolio(ctx: ToolContext, args: dict[str, Any]) -> object:
     return {"totals": totals, "holdings": holdings}
 
 
+async def get_stock_view(ctx: ToolContext, args: dict[str, Any]) -> object:
+    """Everything bearing on buy / hold / sell for one stock, as numbered facts."""
+    from advisor.facts import gather
+
+    ticker = _ticker(args.get("ticker"))
+    facts = await gather(ctx.session, ctx.user_id, ticker, ctx.style, personal=False)
+    if facts is None:
+        return {"error": f"{ticker} is not a known IDX stock (try search_stocks)"}
+    return {"how_to_use": "Answer with: view (buy / hold / sell) and confidence, reasons, "
+                          "risks, what would change the view, and the facts' ids with "
+                          "their sources and dates. Start from the rating [R].",
+            **facts.as_tool()}
+
+
+async def check_exposure(ctx: ToolContext, args: dict[str, Any]) -> object:
+    from advisor.service import exposure
+
+    raw = str(args.get("scope") or "holdings")
+    scope: Literal["holdings", "watchlist", "mine"] = (
+        "watchlist" if raw == "watchlist" else "mine" if raw == "mine" else "holdings")
+    return await exposure(ctx.session, ctx.user_id, ctx.style, scope)
+
+
+async def get_advice_record(ctx: ToolContext, args: dict[str, Any]) -> object:
+    from advisor.service import track_record
+
+    record = await track_record(ctx.session, ctx.user_id)
+    return {"how_to_read": record.how_to_read,
+            "views": [v.model_dump() for v in record.views],
+            "latest": [o.model_dump(mode="json") for o in record.outcomes[:15]]}
+
+
 # --------------------------------------------------------------------------- #
 # Registry
 # --------------------------------------------------------------------------- #
@@ -455,6 +487,24 @@ TOOLS: list[Tool] = [
                   "the indicators behind that stock and whether the last month helped or hurt.",
                   {"type": "object", "properties": {"ticker": _TICKER}}),
          get_macro),
+    Tool(ToolSpec("get_stock_view", "Everything the app knows that bears on buy / hold / "
+                  "sell for one stock, as numbered facts with sources and dates: the rating "
+                  "for the user's style, price, returns and risk vs IHSG, recent headlines "
+                  "(with stored AI readings), policy news for its sector, linked economy "
+                  "indicators and this week's world events reaching it.",
+                  {"type": "object", "properties": {"ticker": _TICKER}, "required": ["ticker"]}),
+         get_stock_view),
+    Tool(ToolSpec("check_exposure", "Per holding (or watched stock): rating, news in the last "
+                  "14 days and their AI readings, policy news, macro tailwinds and headwinds, "
+                  "world events this week, and whether the rating and the evidence line up "
+                  "(buy / caution). Use for 'what in my portfolio is at risk' or 'ideas from "
+                  "my watchlist'.",
+                  {"type": "object", "properties": {"scope": {
+                      "type": "string", "enum": ["holdings", "watchlist", "mine"]}}}),
+         check_exposure, personal=True),
+    Tool(ToolSpec("get_advice_record", "The user's past AI views (buy / hold / sell from the "
+                  "stock pop-up) and what the price did over the next 20 trading days vs IHSG.",
+                  {"type": "object", "properties": {}}), get_advice_record, personal=True),
     Tool(ToolSpec("get_watchlist", "The user's watchlist with price and signal per stock.",
                   {"type": "object", "properties": {}}), get_watchlist, personal=True),
     Tool(ToolSpec("get_portfolio", "The user's holdings, invested amount, market value, "
