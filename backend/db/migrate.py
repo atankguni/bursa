@@ -5,8 +5,9 @@ Migration scripts live in `migrations/versions/`. After changing a feature's `mo
 create one with `alembic revision --autogenerate -m "..."` (from `backend/`),
 review it, and commit it; every database is upgraded on its next start.
 
-The migrations were squashed into one baseline on 2026-10-23. A database from
-before that is converted (copied into a fresh one) with scripts/convert_db.py.
+The migrations were squashed into one baseline on 2026-12-11 (when the ids became
+UUIDs). A database from before that is converted (copied into a fresh one) with
+scripts/convert_db.py.
 """
 
 import asyncio
@@ -35,10 +36,39 @@ def alembic_config(connection: Connection | None = None) -> Config:
     return cfg
 
 
-async def migrate(engine: AsyncEngine) -> None:
-    """Upgrade the database to the latest migration."""
-    async with engine.begin() as conn:
-        await conn.run_sync(_upgrade)
+class ForeignKeyViolation(RuntimeError):
+    """A migration left rows pointing at rows that don't exist."""
+
+
+async def migrate(engine: AsyncEngine, target: str = "head") -> None:
+    """Upgrade the database to `target` (the latest migration by default).
+
+    On SQLite, foreign keys are switched off while migrating. Changing a table there
+    means rebuilding it (copy, drop, rename), and with foreign keys on, dropping a
+    table deletes its rows first, cascading to every table that references it (a
+    rebuild of `news_articles` would empty `news_mentions`). The switch only works
+    outside a transaction, so it's set before the migration's transaction starts,
+    checked afterwards and switched back on."""
+    async with engine.connect() as conn:
+        sqlite = conn.dialect.name == "sqlite"
+        if sqlite:
+            await conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            await conn.commit()
+        try:
+            await conn.run_sync(_upgrade, target)
+            if sqlite:
+                broken = (await conn.exec_driver_sql("PRAGMA foreign_key_check")).all()
+                if broken:
+                    await conn.rollback()
+                    raise ForeignKeyViolation(
+                        f"Migration left {len(broken)} row(s) with a missing parent, "
+                        f"e.g. {broken[0]}. Restore the backup taken before upgrading."
+                    )
+            await conn.commit()
+        finally:
+            if sqlite:
+                await conn.exec_driver_sql("PRAGMA foreign_keys=ON")
+                await conn.commit()
 
 
 def _is_current(conn: Connection) -> bool:
@@ -68,7 +98,7 @@ async def wait_until_current(engine: AsyncEngine, timeout: float = 600) -> None:
         await asyncio.sleep(2)
 
 
-def _upgrade(conn: Connection) -> None:
+def _upgrade(conn: Connection, target: str = "head") -> None:
     cfg = alembic_config(conn)
     tables = set(inspect(conn).get_table_names())
     known = {s.revision for s in ScriptDirectory.from_config(cfg).walk_revisions()}
@@ -83,4 +113,4 @@ def _upgrade(conn: Connection) -> None:
             "upgraded in place. Convert it first: "
             "python scripts/convert_db.py <old.db> <new.db> (see docs/development.md)."
         )
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, target)

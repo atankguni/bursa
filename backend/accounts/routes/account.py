@@ -53,7 +53,7 @@ async def change_name(
 
 
 # --- email ---------------------------------------------------------------------
-async def _pending(session: AsyncSession, user_id: int) -> EmailChange | None:
+async def _pending(session: AsyncSession, user_id: str) -> EmailChange | None:
     return (
         await session.execute(
             select(EmailChange).where(

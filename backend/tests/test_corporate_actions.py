@@ -21,7 +21,7 @@ def test_split_factor_only_counts_splits_after_the_trade():
     assert ca.split_factor(future, date(2025, 1, 1), today=date(2026, 1, 1)) == 1.0
 
 
-async def _setup_bbca_split(user_id: int):
+async def _setup_bbca_split(user_id: str):
     async with AsyncSessionLocal() as s:
         s.add(Split(ticker="BBCA", ex_date=date(2021, 10, 13), ratio=5.0))
         # Bought 100 shares at 5,000 before the 5:1 split.

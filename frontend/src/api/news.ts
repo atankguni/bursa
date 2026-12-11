@@ -61,7 +61,7 @@ export async function fetchNewsSources(): Promise<NewsSourceInfo[]> {
 }
 
 /** The AI's reading of a headline (stored after the first request). */
-export async function explainNews(id: number): Promise<NewsExplanation> {
+export async function explainNews(id: string): Promise<NewsExplanation> {
   const { data } = await api.post<NewsExplanation>(`/api/news/${id}/explain`)
   return data
 }

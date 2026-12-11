@@ -136,7 +136,7 @@ async def evaluate_alerts() -> int:
         ).scalars().all())
 
         # Users who want their alerts by email (alerts/emails.py sends them).
-        emailed: set[int] = set()
+        emailed: set[str] = set()
         if mail.configured():
             wants = await alert_email_settings(session, user_ids)
             emailed = {uid for uid, (on, _) in wants.items() if on}
@@ -260,7 +260,7 @@ async def record_news_alerts(mentions: list[tuple[str, str]]) -> int:
                 select(User.id).where(User.id.in_(user_ids), User.role == "admin")
             )
         ).scalars().all())
-        emailed: set[int] = set()
+        emailed: set[str] = set()
         if mail.configured():
             wants = await alert_email_settings(session, user_ids)
             emailed = {uid for uid, (on, _) in wants.items() if on}
@@ -326,20 +326,20 @@ async def record_policy_alerts(stored_since: datetime, published_since: datetime
                               profiles[t].industry if t in profiles else None))
             for t in tickers
         }
-        named: dict[int, set[str]] = {}
+        named: dict[str, set[str]] = {}
         for article_id, ticker in (await session.execute(
             select(NewsMention.article_id, NewsMention.ticker)
             .where(NewsMention.article_id.in_([a.id for a in articles]))
         )).tuples():
             named.setdefault(article_id, set()).add(ticker)
 
-        by_user: dict[int, list[Alert]] = {}
+        by_user: dict[str, list[Alert]] = {}
         for a in alerts:
             by_user.setdefault(a.user_id, []).append(a)
         admins = set((await session.execute(
             select(User.id).where(User.id.in_(list(by_user)), User.role == "admin")
         )).scalars().all())
-        emailed: set[int] = set()
+        emailed: set[str] = set()
         if mail.configured():
             wants = await alert_email_settings(session, set(by_user))
             emailed = {uid for uid, (on, _) in wants.items() if on}
@@ -431,7 +431,7 @@ async def record_macro_alerts() -> int:
                 select(User.id).where(User.id.in_(user_ids), User.role == "admin")
             )
         ).scalars().all())
-        emailed: set[int] = set()
+        emailed: set[str] = set()
         if mail.configured():
             wants = await alert_email_settings(session, user_ids)
             emailed = {uid for uid, (on, _) in wants.items() if on}

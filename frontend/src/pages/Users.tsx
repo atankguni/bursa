@@ -110,7 +110,7 @@ export default function Users() {
       id,
       patch,
     }: {
-      id: number
+      id: string
       patch: Parameters<typeof updateUser>[1]
     }) => updateUser(id, patch),
     onSuccess: () => {

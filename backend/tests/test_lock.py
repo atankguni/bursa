@@ -23,7 +23,7 @@ async def _idle(minutes: float) -> None:
         await s.commit()
 
 
-async def _kinds(user_id: int) -> list[str]:
+async def _kinds(user_id: str) -> list[str]:
     async with AsyncSessionLocal() as s:
         return list((await s.execute(
             select(SecurityEvent.kind).where(SecurityEvent.user_id == user_id)

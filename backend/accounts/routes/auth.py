@@ -78,7 +78,7 @@ DEVICE_COOKIE = "bursa_device"
 
 
 async def log_event(
-    session: AsyncSession, user_id: int, kind: SecurityEventKind, request: Request,
+    session: AsyncSession, user_id: str, kind: SecurityEventKind, request: Request,
     detail: str | None = None,
 ) -> None:
     """An activity-log entry with the asking browser's address and device."""
@@ -407,12 +407,15 @@ async def list_sessions(
 
 @router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def revoke_one_session(
-    session_id: int, request: Request,
+    session_id: str, request: Request,
     session: AsyncSession = Depends(get_session), user: User = Depends(current_user),
 ) -> Response:
     """Sign out one other browser."""
-    row = await session.get(UserSession, session_id)
-    if row is None or row.user_id != user.id:
+    row = (await session.execute(
+        select(UserSession).where(UserSession.id == session_id,
+                                  UserSession.user_id == user.id)
+    )).scalar_one_or_none()
+    if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Already signed out")
     raw = session_token(request)
     if raw and row.token_hash == auth.hash_token(raw):

@@ -341,7 +341,10 @@ async def test_chats_expire_after_last_message(client, monkeypatch):
             created_at=long_ago, updated_at=utcnow() - timedelta(days=6)))
         await s.execute(update(AssistantChat).where(AssistantChat.id == old).values(
             created_at=long_ago, updated_at=utcnow() - timedelta(days=8)))
+        old_pk = await s.scalar(select(AssistantChat.id).where(AssistantChat.id == old))
         await s.commit()
+        assert await s.scalar(select(func.count()).select_from(ChatMessage)
+                              .where(ChatMessage.chat_id == old_pk)) == 2
 
     assert [c["id"] for c in (await client.get("/api/assistant/chats")).json()] == [recent]
     assert (await client.get(f"/api/assistant/chats/{old}")).status_code == 404
@@ -351,7 +354,7 @@ async def test_chats_expire_after_last_message(client, monkeypatch):
     assert await purge_expired_chats() == 1
     async with AsyncSessionLocal() as s:
         left = await s.scalar(
-            select(func.count()).select_from(ChatMessage).where(ChatMessage.chat_id == old))
+            select(func.count()).select_from(ChatMessage).where(ChatMessage.chat_id == old_pk))
         assert left == 0
 
 

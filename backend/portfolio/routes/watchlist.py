@@ -26,7 +26,7 @@ router = APIRouter(prefix="/api/watchlist", tags=["watchlist"])
 
 
 async def _build_watchlist(
-    session: AsyncSession, user_id: int, style: InvestingStyle
+    session: AsyncSession, user_id: str, style: InvestingStyle
 ) -> list[WatchlistItemOut]:
     """Assemble one user's watchlist rows (stock + price + fundamentals + ratios)."""
     links = (

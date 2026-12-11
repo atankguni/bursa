@@ -13,6 +13,8 @@ except `/api/auth/me` (which answers with `locked: true`), `/unlock`, `/lock` an
 `/logout`.
 Watchlist, portfolio, alerts, preferences and the assistant act on the signed-in
 user's own data. Writes from another site's page are refused (`403`).
+Ids are UUIDs (text). `{id}` in a path is the `id` from a response; another user's
+id answers `404`, like an id that doesn't exist.
 
 ## Auth
 

@@ -54,7 +54,7 @@ class DataDates(Schema):
 
 
 class Advice(Schema):
-    id: int
+    id: str
     ticker: str
     name: str
     style: InvestingStyle
@@ -83,7 +83,7 @@ class Advice(Schema):
 class Outcome(Schema):
     """What the price did after a view."""
 
-    id: int
+    id: str
     ticker: str
     name: str
     view: View

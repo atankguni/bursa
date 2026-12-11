@@ -27,6 +27,9 @@ Conventions
   * Composite natural keys instead of surrogate ids where rows are identified by
     them (bars, dividends, splits, memberships); `WITHOUT ROWID` on SQLite for the
     big bar tables, so rows are stored in key order with no extra index.
+  * Tables without a natural key have a UUIDv7 primary key stored as text
+    (`id_column()`): random, so ids can't be guessed or counted, and time-ordered,
+    so rows sort in the order they were made.
 Column helpers shared by the features: db/columns.py.
 """
 

@@ -119,7 +119,7 @@ def money_weighted_return(flows: Sequence[tuple[date, float]], today: date) -> f
     return (lo + hi) / 2
 
 
-async def cash_summary(session: AsyncSession, user_id: int) -> CashOut:
+async def cash_summary(session: AsyncSession, user_id: str) -> CashOut:
     today = local_today()
     movements = (
         await session.execute(

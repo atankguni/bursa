@@ -23,7 +23,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from accounts.schemas import Benchmark, MfaPurpose, Role, SecurityEventKind
 from database import Base
-from db.columns import created_at_column, updated_at_column, user_fk
+from db.columns import created_at_column, id_column, updated_at_column, user_fk
 from db.types import UTCDateTime, one_of
 from schemas import InvestingStyle
 
@@ -37,7 +37,7 @@ class User(Base):
     __tablename__ = "users"
     __table_args__ = (one_of("role", Role),)
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    id: Mapped[str] = id_column()
     # Stored lower-cased (accounts/auth.normalize_email).
     email: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(80), nullable=False)
@@ -93,7 +93,7 @@ class UserSettings(Base):
         one_of("benchmark", Benchmark),
     )
 
-    user_id: Mapped[int] = user_fk(primary_key=True)
+    user_id: Mapped[str] = user_fk(primary_key=True)
     investing_style: Mapped[InvestingStyle] = mapped_column(
         String(8), default="investor", server_default="investor", nullable=False
     )
@@ -130,8 +130,8 @@ class RecoveryCode(Base):
 
     __tablename__ = "recovery_codes"
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = user_fk(index=True)
+    id: Mapped[str] = id_column()
+    user_id: Mapped[str] = user_fk(index=True)
     code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at: Mapped[datetime] = created_at_column()
     used_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
@@ -147,9 +147,9 @@ class MfaChallenge(Base):
     __tablename__ = "mfa_challenges"
     __table_args__ = (one_of("purpose", MfaPurpose),)
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    id: Mapped[str] = id_column()
     token_hash: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
-    user_id: Mapped[int] = user_fk(index=True)
+    user_id: Mapped[str] = user_fk(index=True)
     purpose: Mapped[MfaPurpose] = mapped_column(String(16), nullable=False)
     created_at: Mapped[datetime] = created_at_column()
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True, nullable=False)
@@ -163,9 +163,9 @@ class TrustedDevice(Base):
 
     __tablename__ = "trusted_devices"
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    id: Mapped[str] = id_column()
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
-    user_id: Mapped[int] = user_fk(index=True)
+    user_id: Mapped[str] = user_fk(index=True)
     created_at: Mapped[datetime] = created_at_column()
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True, nullable=False)
     user_agent: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -176,9 +176,9 @@ class UserSession(Base):
 
     __tablename__ = "sessions"
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    id: Mapped[str] = id_column()
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
-    user_id: Mapped[int] = user_fk(index=True)
+    user_id: Mapped[str] = user_fk(index=True)
     created_at: Mapped[datetime] = created_at_column()
     last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True, nullable=False)
@@ -198,12 +198,12 @@ class Invite(Base):
     __tablename__ = "invites"
     __table_args__ = (one_of("role", Role),)
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    id: Mapped[str] = id_column()
     email: Mapped[str] = mapped_column(String(254), index=True, nullable=False)
     role: Mapped[Role] = mapped_column(String(8), default="user", nullable=False)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
-    invited_by: Mapped[int | None] = mapped_column(
-        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    invited_by: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     created_at: Mapped[datetime] = created_at_column()
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
@@ -215,8 +215,8 @@ class PasswordReset(Base):
 
     __tablename__ = "password_resets"
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = user_fk(index=True)
+    id: Mapped[str] = id_column()
+    user_id: Mapped[str] = user_fk(index=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     created_at: Mapped[datetime] = created_at_column()
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
@@ -229,8 +229,8 @@ class EmailChange(Base):
 
     __tablename__ = "email_changes"
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = user_fk(index=True)
+    id: Mapped[str] = id_column()
+    user_id: Mapped[str] = user_fk(index=True)
     new_email: Mapped[str] = mapped_column(String(254), nullable=False)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     created_at: Mapped[datetime] = created_at_column()
@@ -245,7 +245,7 @@ class LoginFailure(Base):
     __tablename__ = "login_failures"
     __table_args__ = (Index("ix_login_failures_key_at", "key", "at"),)
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    id: Mapped[str] = id_column()
     key: Mapped[str] = mapped_column(String(300), nullable=False)  # "email:..." / "ip:..."
     at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
 
@@ -263,8 +263,8 @@ class SecurityEvent(Base):
         Index("ix_security_events_user_id_at", "user_id", "at"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = user_fk()
+    id: Mapped[str] = id_column()
+    user_id: Mapped[str] = user_fk()
     kind: Mapped[SecurityEventKind] = mapped_column(String(32), nullable=False)
     at: Mapped[datetime] = mapped_column(UTCDateTime, index=True, nullable=False)
     ip: Mapped[str | None] = mapped_column(String(45), nullable=True)

@@ -47,7 +47,7 @@ class PolicyForMineOut(Schema):
 class AlertOut(Schema):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: str
     ticker: str
     type: AlertType
     threshold: float | None = None
@@ -59,8 +59,8 @@ class AlertOut(Schema):
 class AlertEventOut(Schema):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    alert_id: int
+    id: str
+    alert_id: str
     ticker: str
     triggered_at: datetime
     value: float | None = None

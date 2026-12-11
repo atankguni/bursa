@@ -16,7 +16,7 @@ export async function fetchAssistantStatus(): Promise<AssistantStatus> {
 export async function askAssistant(
   messages: ChatTurn[],
   context?: string,
-  chatId?: number | null,
+  chatId?: string | null,
 ): Promise<AssistantReply> {
   // Tool calls + the model can take a while on the free tier.
   const { data } = await api.post<AssistantReply>(
@@ -32,12 +32,12 @@ export async function fetchChats(): Promise<ChatSummary[]> {
   return data
 }
 
-export async function fetchChat(id: number): Promise<ChatDetail> {
+export async function fetchChat(id: string): Promise<ChatDetail> {
   const { data } = await api.get<ChatDetail>(`/api/assistant/chats/${id}`)
   return data
 }
 
-export async function deleteChat(id: number): Promise<void> {
+export async function deleteChat(id: string): Promise<void> {
   await api.delete(`/api/assistant/chats/${id}`)
 }
 

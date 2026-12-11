@@ -104,7 +104,7 @@ class Answer:
     remaining_today: int = 0
 
 
-async def remaining_today(user_id: int) -> int:
+async def remaining_today(user_id: str) -> int:
     """Questions this user may still ask today (`assistant_daily_limit` is per user)."""
     async with AsyncSessionLocal() as session:
         used = (
@@ -117,7 +117,7 @@ async def remaining_today(user_id: int) -> int:
     return max(0, settings.assistant_daily_limit - (used or 0))
 
 
-async def _count_question(user_id: int) -> None:
+async def _count_question(user_id: str) -> None:
     """One more question today (stored, so every API process shares the cap)."""
     key = {"user_id": user_id, "day": local_today()}
     async with AsyncSessionLocal() as session:
@@ -131,7 +131,7 @@ async def _count_question(user_id: int) -> None:
         await session.commit()
 
 
-async def spend_question(user_id: int) -> None:
+async def spend_question(user_id: str) -> None:
     """Count one AI request against the user's daily cap, or refuse when none is left
     (for AI features outside the chat, e.g. explaining a headline)."""
     if not resolve_chain():
@@ -192,7 +192,7 @@ async def _attempt(provider: ChatProvider, model: str, system: str,
 
 async def ask(
     session: AsyncSession,
-    user_id: int,
+    user_id: str,
     history: list[dict[str, str]],
     context: str | None = None,
 ) -> Answer:

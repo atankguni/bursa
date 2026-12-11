@@ -3,7 +3,7 @@ import type { SecurityEvent } from '../api'
 import { eventLabel, isNotable } from './securityEvents'
 
 const event = (patch: Partial<SecurityEvent>): SecurityEvent => ({
-  id: 1,
+  id: '0b9f6a52-3f0e-4d5c-9a51-7c1e2f9d8a10',
   kind: 'sign_in',
   at: '2026-10-23T07:00:00Z',
   ip: null,

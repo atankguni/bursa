@@ -26,21 +26,21 @@ DEFAULT_STYLE: InvestingStyle = "investor"
 log = logging.getLogger("bursa.preferences")
 
 
-async def _row(session: AsyncSession, user_id: int) -> UserSettings | None:
+async def _row(session: AsyncSession, user_id: str) -> UserSettings | None:
     return await session.get(UserSettings, user_id, populate_existing=True)
 
 
-async def _save(session: AsyncSession, user_id: int, **values: Any) -> None:  # noqa: ANN401
+async def _save(session: AsyncSession, user_id: str, **values: Any) -> None:  # noqa: ANN401
     """Set some settings of a user (creating the row with defaults). Does not commit."""
     await upsert(session, UserSettings, {"user_id": user_id, **values}, keys=["user_id"])
 
 
-async def get_investing_style(session: AsyncSession, user_id: int) -> InvestingStyle:
+async def get_investing_style(session: AsyncSession, user_id: str) -> InvestingStyle:
     row = await _row(session, user_id)
     return row.investing_style if row else DEFAULT_STYLE
 
 
-async def styles_by_user(session: AsyncSession, user_ids: set[int]) -> dict[int, InvestingStyle]:
+async def styles_by_user(session: AsyncSession, user_ids: set[str]) -> dict[str, InvestingStyle]:
     """Investing style of several users at once (default for those who never chose)."""
     rows = (
         await session.execute(
@@ -49,11 +49,11 @@ async def styles_by_user(session: AsyncSession, user_ids: set[int]) -> dict[int,
             )
         )
     ).tuples().all()
-    chosen: dict[int, InvestingStyle] = dict(rows)
+    chosen: dict[str, InvestingStyle] = dict(rows)
     return {uid: chosen.get(uid, DEFAULT_STYLE) for uid in user_ids}
 
 
-async def set_investing_style(session: AsyncSession, user_id: int, style: InvestingStyle) -> bool:
+async def set_investing_style(session: AsyncSession, user_id: str, style: InvestingStyle) -> bool:
     """Persist the style. Returns True if it changed."""
     if style == await get_investing_style(session, user_id):
         return False
@@ -66,7 +66,7 @@ async def set_investing_style(session: AsyncSession, user_id: int, style: Invest
     return True
 
 
-async def get_assistant_personal_data(session: AsyncSession, user_id: int) -> bool:
+async def get_assistant_personal_data(session: AsyncSession, user_id: str) -> bool:
     """Whether the AI assistant may read this user's watchlist/portfolio (opt-in).
     Falls back to the `assistant_personal_data` setting until the user chooses."""
     from config import settings
@@ -76,18 +76,18 @@ async def get_assistant_personal_data(session: AsyncSession, user_id: int) -> bo
     return settings.assistant_personal_data if chosen is None else chosen
 
 
-async def set_assistant_personal_data(session: AsyncSession, user_id: int, enabled: bool) -> None:
+async def set_assistant_personal_data(session: AsyncSession, user_id: str, enabled: bool) -> None:
     await _save(session, user_id, assistant_personal_data=enabled)
     await session.commit()
 
 
-async def get_assistant_save_chats(session: AsyncSession, user_id: int) -> bool:
+async def get_assistant_save_chats(session: AsyncSession, user_id: str) -> bool:
     """Whether assistant chats are saved so they can be continued (on by default)."""
     row = await _row(session, user_id)
     return row.assistant_save_chats if row else True
 
 
-async def set_assistant_save_chats(session: AsyncSession, user_id: int, enabled: bool) -> None:
+async def set_assistant_save_chats(session: AsyncSession, user_id: str, enabled: bool) -> None:
     """Turning saving off deletes the chats saved so far."""
     from assistant.chats import delete_all_chats
 
@@ -97,7 +97,7 @@ async def set_assistant_save_chats(session: AsyncSession, user_id: int, enabled:
     await session.commit()
 
 
-async def get_display(session: AsyncSession, user_id: int) -> DisplaySettings | None:
+async def get_display(session: AsyncSession, user_id: str) -> DisplaySettings | None:
     """Saved display settings, or None if never saved (or no longer valid)."""
     row = await _row(session, user_id)
     if row is None or row.display is None:
@@ -109,12 +109,12 @@ async def get_display(session: AsyncSession, user_id: int) -> DisplaySettings | 
         return None
 
 
-async def set_display(session: AsyncSession, user_id: int, display: DisplaySettings) -> None:
+async def set_display(session: AsyncSession, user_id: str, display: DisplaySettings) -> None:
     await _save(session, user_id, display=display.model_dump(mode="json", by_alias=True))
     await session.commit()
 
 
-async def get_trading_costs(session: AsyncSession, user_id: int) -> TradingCosts:
+async def get_trading_costs(session: AsyncSession, user_id: str) -> TradingCosts:
     """The user's broker fee / tax rates (defaults until saved)."""
     row = await _row(session, user_id)
     if row is not None and row.trading_costs is not None:
@@ -125,18 +125,18 @@ async def get_trading_costs(session: AsyncSession, user_id: int) -> TradingCosts
     return TradingCosts()
 
 
-async def set_trading_costs(session: AsyncSession, user_id: int, costs: TradingCosts) -> None:
+async def set_trading_costs(session: AsyncSession, user_id: str, costs: TradingCosts) -> None:
     await _save(session, user_id, trading_costs=costs.model_dump(mode="json"))
     await session.commit()
 
 
-async def get_daily_digest(session: AsyncSession, user_id: int) -> bool:
+async def get_daily_digest(session: AsyncSession, user_id: str) -> bool:
     """Opt-in: the daily summary email (alerts/digest.py)."""
     row = await _row(session, user_id)
     return row.daily_digest if row else False
 
 
-async def set_daily_digest(session: AsyncSession, user_id: int, enabled: bool) -> None:
+async def set_daily_digest(session: AsyncSession, user_id: str, enabled: bool) -> None:
     await _save(session, user_id, daily_digest=enabled)
     await session.commit()
 
@@ -159,12 +159,12 @@ async def users_with_digest(session: AsyncSession) -> list[User]:
     ).scalars().all())
 
 
-async def get_alerts_seen_at(session: AsyncSession, user_id: int) -> datetime | None:
+async def get_alerts_seen_at(session: AsyncSession, user_id: str) -> datetime | None:
     row = await _row(session, user_id)
     return row.alerts_seen_at if row else None
 
 
-async def mark_alerts_seen(session: AsyncSession, user_id: int, up_to: datetime) -> None:
+async def mark_alerts_seen(session: AsyncSession, user_id: str, up_to: datetime) -> None:
     """Alerts up to `up_to` were seen. Never moves back (another device may be behind)."""
     up_to = as_utc(up_to)
     current = await get_alerts_seen_at(session, user_id)
@@ -174,18 +174,18 @@ async def mark_alerts_seen(session: AsyncSession, user_id: int, up_to: datetime)
 
 
 # --- notifications -------------------------------------------------------------
-async def get_alert_emails(session: AsyncSession, user_id: int) -> bool:
+async def get_alert_emails(session: AsyncSession, user_id: str) -> bool:
     """Opt-in: email each triggered alert (alerts/emails.py)."""
     row = await _row(session, user_id)
     return row.alert_emails if row else False
 
 
-async def set_alert_emails(session: AsyncSession, user_id: int, enabled: bool) -> None:
+async def set_alert_emails(session: AsyncSession, user_id: str, enabled: bool) -> None:
     await _save(session, user_id, alert_emails=enabled)
     await session.commit()
 
 
-def _quiet(raw: dict[str, Any] | None, user_id: int) -> QuietHours | None:
+def _quiet(raw: dict[str, Any] | None, user_id: str) -> QuietHours | None:
     if raw is None:
         return None
     try:
@@ -195,20 +195,20 @@ def _quiet(raw: dict[str, Any] | None, user_id: int) -> QuietHours | None:
         return None
 
 
-async def get_quiet_hours(session: AsyncSession, user_id: int) -> QuietHours | None:
+async def get_quiet_hours(session: AsyncSession, user_id: str) -> QuietHours | None:
     row = await _row(session, user_id)
     return _quiet(row.quiet_hours if row else None, user_id)
 
 
-async def set_quiet_hours(session: AsyncSession, user_id: int, quiet: QuietHours | None) -> None:
+async def set_quiet_hours(session: AsyncSession, user_id: str, quiet: QuietHours | None) -> None:
     """None turns quiet hours off."""
     await _save(session, user_id, quiet_hours=quiet.model_dump(mode="json") if quiet else None)
     await session.commit()
 
 
 async def alert_email_settings(
-    session: AsyncSession, user_ids: set[int]
-) -> dict[int, tuple[bool, QuietHours | None]]:
+    session: AsyncSession, user_ids: set[str]
+) -> dict[str, tuple[bool, QuietHours | None]]:
     """(alert emails on?, quiet hours) of several users at once."""
     rows = (
         await session.execute(
@@ -221,18 +221,18 @@ async def alert_email_settings(
 
 
 # --- investing -----------------------------------------------------------------
-async def get_benchmark(session: AsyncSession, user_id: int) -> Benchmark:
+async def get_benchmark(session: AsyncSession, user_id: str) -> Benchmark:
     """The index the portfolio's return is compared with (IHSG until chosen)."""
     row = await _row(session, user_id)
     return row.benchmark if row and row.benchmark else "COMPOSITE"
 
 
-async def set_benchmark(session: AsyncSession, user_id: int, code: Benchmark) -> None:
+async def set_benchmark(session: AsyncSession, user_id: str, code: Benchmark) -> None:
     await _save(session, user_id, benchmark=code)
     await session.commit()
 
 
-async def get_risk_limits(session: AsyncSession, user_id: int) -> RiskLimits:
+async def get_risk_limits(session: AsyncSession, user_id: str) -> RiskLimits:
     """When the Risk tab warns about concentration (defaults until saved)."""
     row = await _row(session, user_id)
     if row is not None and row.risk_limits is not None:
@@ -243,6 +243,6 @@ async def get_risk_limits(session: AsyncSession, user_id: int) -> RiskLimits:
     return RiskLimits()
 
 
-async def set_risk_limits(session: AsyncSession, user_id: int, limits: RiskLimits) -> None:
+async def set_risk_limits(session: AsyncSession, user_id: str, limits: RiskLimits) -> None:
     await _save(session, user_id, risk_limits=limits.model_dump(mode="json"))
     await session.commit()

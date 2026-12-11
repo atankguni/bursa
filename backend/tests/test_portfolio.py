@@ -10,7 +10,7 @@ from tests.conftest import add_daily_bars
 
 def T(side, qty, price, fees=0.0, ticker="X", day=date(2026, 1, 5)):
     return AdjustedTx(
-        id=0, ticker=ticker, side=side, quantity=qty, price=price, fees=fees,
+        id="t", ticker=ticker, side=side, quantity=qty, price=price, fees=fees,
         trade_date=day, split_factor=1.0,
     )
 

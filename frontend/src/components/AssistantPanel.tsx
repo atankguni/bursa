@@ -95,7 +95,7 @@ export default function AssistantPanel() {
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
   // The saved chat being continued (null: a new one, created by the first answer).
-  const [chatId, setChatId] = useState<number | null>(null)
+  const [chatId, setChatId] = useState<string | null>(null)
   // Last message time of a chat opened from history: older answers may be outdated.
   const [resumedFrom, setResumedFrom] = useState<string | null>(null)
   const [showHistory, setShowHistory] = useState(false)

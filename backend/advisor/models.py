@@ -13,7 +13,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from advisor.schemas import Confidence, View
 from database import Base
-from db.columns import created_at_column, user_fk
+from db.columns import created_at_column, id_column, user_fk
 from db.types import one_of
 from schemas import InvestingStyle
 
@@ -27,8 +27,8 @@ class AdviceLog(Base):
         one_of("style", InvestingStyle),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = user_fk()
+    id: Mapped[str] = id_column()
+    user_id: Mapped[str] = user_fk()
     # Plain code, not a reference: the log outlives a delisted stock.
     ticker: Mapped[str] = mapped_column(String(12), nullable=False)
     style: Mapped[str] = mapped_column(String(10), nullable=False)

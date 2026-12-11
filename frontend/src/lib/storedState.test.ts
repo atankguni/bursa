@@ -15,7 +15,7 @@ describe('stored view choices', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('keeps each account apart', () => {
-    expect(storageKey(3, 'home.sort')).toBe('bursa-view:3:home.sort')
+    expect(storageKey('a1', 'home.sort')).toBe('bursa-view:a1:home.sort')
     expect(storageKey(undefined, 'home.sort')).toBe('bursa-view:anon:home.sort')
   })
 
@@ -43,9 +43,9 @@ describe('stored view choices', () => {
 
   it("reset forgets only that account's choices", () => {
     const items = new Map([
-      ['bursa-view:3:home.sort', '1'],
-      ['bursa-view:3:chart.span', '2'],
-      ['bursa-view:30:home.sort', '3'],
+      ['bursa-view:a1:home.sort', '1'],
+      ['bursa-view:a1:chart.span', '2'],
+      ['bursa-view:a10:home.sort', '3'],
       ['bursa-settings', '4'],
     ])
     vi.stubGlobal('window', {
@@ -57,7 +57,7 @@ describe('stored view choices', () => {
         removeItem: (k: string) => items.delete(k),
       },
     })
-    clearStoredViews(3)
-    expect([...items.keys()]).toEqual(['bursa-view:30:home.sort', 'bursa-settings'])
+    clearStoredViews('a1')
+    expect([...items.keys()]).toEqual(['bursa-view:a10:home.sort', 'bursa-settings'])
   })
 })

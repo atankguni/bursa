@@ -114,7 +114,7 @@ async def list_sources() -> list[SourceOut]:
 
 @router.post("/{article_id}/explain", response_model=Explanation)
 async def explain_article(
-    article_id: int,
+    article_id: str,
     session: AsyncSession = Depends(get_session),
     user: User = Depends(current_user),
 ) -> Explanation:

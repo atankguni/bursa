@@ -36,7 +36,7 @@ def note_flags(
 
 
 async def list_notes(
-    session: AsyncSession, user_id: int, today: date, tickers: set[str] | None = None
+    session: AsyncSession, user_id: str, today: date, tickers: set[str] | None = None
 ) -> list[HoldingNoteOut]:
     """The user's notes (optionally only for `tickers`), with the last close and flags."""
     q = select(HoldingNote).where(HoldingNote.user_id == user_id)

@@ -99,7 +99,7 @@ async def next_expected(
 
 
 async def dividend_calendar(
-    session: AsyncSession, user_id: int, days: int = 180
+    session: AsyncSession, user_id: str, days: int = 180
 ) -> list[ExpectedDividendOut]:
     _, holdings = await build_portfolio(session, user_id)
     held = {h.ticker: h.quantity for h in holdings}

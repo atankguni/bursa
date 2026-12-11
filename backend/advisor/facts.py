@@ -115,7 +115,7 @@ def price_stats(closes: list[float], volumes: list[int]) -> dict[str, float | No
     }
 
 
-async def _position(session: AsyncSession, user_id: int, ticker: str) -> Position:
+async def _position(session: AsyncSession, user_id: str, ticker: str) -> Position:
     if ticker in (await scope_tickers(session, user_id, "holdings") or set()):
         return "held"
     if ticker in (await scope_tickers(session, user_id, "watchlist") or set()):
@@ -124,7 +124,7 @@ async def _position(session: AsyncSession, user_id: int, ticker: str) -> Positio
 
 
 async def gather(
-    session: AsyncSession, user_id: int, ticker: str, style: InvestingStyle,
+    session: AsyncSession, user_id: str, ticker: str, style: InvestingStyle,
     personal: bool = True,
 ) -> Facts | None:
     """The facts for one stock, or None when Bursa doesn't know it. `personal`:

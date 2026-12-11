@@ -44,7 +44,7 @@ EXPOSURE_POLICY_DAYS = 30
 HISTORY = 200
 
 
-async def reusable(session: AsyncSession, user_id: int, facts: Facts) -> Advice | None:
+async def reusable(session: AsyncSession, user_id: str, facts: Facts) -> Advice | None:
     """Today's view of this stock for this style, if the price hasn't moved on since."""
     row = (await session.execute(
         select(AdviceLog)
@@ -59,7 +59,7 @@ async def reusable(session: AsyncSession, user_id: int, facts: Facts) -> Advice 
     return Advice.model_validate({**row.answer, "reused": True})
 
 
-async def record(session: AsyncSession, user_id: int, facts: Facts, op: Opinion) -> Advice:
+async def record(session: AsyncSession, user_id: str, facts: Facts, op: Opinion) -> Advice:
     """Log the opinion and return it with the facts it cites (plus R and P)."""
     cited = {"R", "P"} | {s for p in [*op.reasons, *op.risks] for s in p.sources}
     row = AdviceLog(user_id=user_id, ticker=facts.ticker, style=facts.style, view=op.view,
@@ -81,7 +81,7 @@ async def record(session: AsyncSession, user_id: int, facts: Facts, op: Opinion)
     return advice
 
 
-async def latest(session: AsyncSession, user_id: int, ticker: str) -> Advice | None:
+async def latest(session: AsyncSession, user_id: str, ticker: str) -> Advice | None:
     row = (await session.execute(
         select(AdviceLog).where(AdviceLog.user_id == user_id, AdviceLog.ticker == ticker)
         .order_by(AdviceLog.created_at.desc(), AdviceLog.id.desc()).limit(1)
@@ -102,7 +102,7 @@ def _pct(a: float | None, b: float | None) -> float | None:
     return round((a / b - 1) * 100, 2) if a is not None and b else None
 
 
-async def track_record(session: AsyncSession, user_id: int) -> TrackRecord:
+async def track_record(session: AsyncSession, user_id: str) -> TrackRecord:
     rows = list((await session.execute(
         select(AdviceLog).where(AdviceLog.user_id == user_id)
         .order_by(AdviceLog.created_at.desc(), AdviceLog.id.desc()).limit(HISTORY)
@@ -176,7 +176,7 @@ def lean_of(plus: int, minus: int) -> Lean:
 
 
 async def exposure(
-    session: AsyncSession, user_id: int, style: InvestingStyle, scope: Scope
+    session: AsyncSession, user_id: str, style: InvestingStyle, scope: Scope
 ) -> Exposure:
     tickers = sorted(await scope_tickers(session, user_id, scope) or set())
     if not tickers:

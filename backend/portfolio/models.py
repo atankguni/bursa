@@ -10,7 +10,7 @@ from sqlalchemy import BigInteger, CheckConstraint, Date, Double, Index, String,
 from sqlalchemy.orm import Mapped, mapped_column
 
 from database import Base
-from db.columns import created_at_column, stock_fk, updated_at_column, user_fk
+from db.columns import created_at_column, id_column, stock_fk, updated_at_column, user_fk
 from db.types import one_of
 from portfolio.schemas import CashKind, TradeSide, TransactionKind
 
@@ -23,7 +23,7 @@ class Watchlist(Base):
 
     __tablename__ = "watchlist"
 
-    user_id: Mapped[int] = user_fk(primary_key=True)
+    user_id: Mapped[str] = user_fk(primary_key=True)
     ticker: Mapped[str] = stock_fk(primary_key=True, index=True)
     added_at: Mapped[datetime] = created_at_column()
 
@@ -53,8 +53,8 @@ class Transaction(Base):
         Index("ix_transactions_user_id_trade_date", "user_id", "trade_date"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = user_fk()
+    id: Mapped[str] = id_column()
+    user_id: Mapped[str] = user_fk()
     ticker: Mapped[str] = stock_fk(index=True)
     side: Mapped[TradeSide] = mapped_column(String(4), nullable=False)
     kind: Mapped[TransactionKind] = mapped_column(
@@ -82,8 +82,8 @@ class CashMovement(Base):
         Index("ix_cash_movements_user_id_day", "user_id", "day"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = user_fk()
+    id: Mapped[str] = id_column()
+    user_id: Mapped[str] = user_fk()
     kind: Mapped[CashKind] = mapped_column(String(10), nullable=False)
     amount: Mapped[float] = mapped_column(Double, nullable=False)
     day: Mapped[date] = mapped_column(Date, nullable=False)
@@ -107,7 +107,7 @@ class HoldingNote(Base):
         ),
     )
 
-    user_id: Mapped[int] = user_fk(primary_key=True)
+    user_id: Mapped[str] = user_fk(primary_key=True)
     ticker: Mapped[str] = stock_fk(primary_key=True, index=True)
     thesis: Mapped[str | None] = mapped_column(Text, nullable=True)
     target: Mapped[float | None] = mapped_column(Double, nullable=True)

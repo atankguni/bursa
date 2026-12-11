@@ -10,7 +10,7 @@ import { useAuth } from './auth'
 
 const PREFIX = 'bursa-view'
 
-export function storageKey(userId: number | null | undefined, name: string): string {
+export function storageKey(userId: string | null | undefined, name: string): string {
   return `${PREFIX}:${userId ?? 'anon'}:${name}`
 }
 
@@ -98,7 +98,7 @@ export const isFlags =
     isRecord(v) && keys.every((k) => typeof v[k] === 'boolean')
 
 /** Forget every remembered view choice of one account (Settings → Reset). */
-export function clearStoredViews(userId: number | null | undefined) {
+export function clearStoredViews(userId: string | null | undefined) {
   const prefix = storageKey(userId, '')
   try {
     const keys = Array.from({ length: window.localStorage.length }, (_, i) =>

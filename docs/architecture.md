@@ -106,7 +106,7 @@ contain database-specific code:
 |---|---|
 | `db/upsert.py` | Insert-or-update (`ON CONFLICT`), chunked under each database's parameter limit. |
 | `db/maintenance.py` | SQLite pragmas (WAL, busy timeout, foreign keys), WAL checkpoints and the weekly `VACUUM`. PostgreSQL gets `VACUUM (ANALYZE)`. |
-| `db/migrate.py` | Runs **Alembic** migrations on startup. Refuses a database from before the 2026-10-23 squash (convert it: `scripts/convert_db.py`). |
+| `db/migrate.py` | Runs **Alembic** migrations on startup. Refuses a database from before the 2026-12-11 squash (convert it: `scripts/convert_db.py`). Switches SQLite's foreign keys off while migrating, so table rebuilds don't cascade-delete. |
 | `db/types.py` | `UTCDateTime` (timezone-aware UTC only) and `one_of()`, a CHECK constraint built from a `Literal` in a feature's `schemas.py`. `db/columns.py`: the shared stock / user reference and timestamp columns. |
 
 **Schema.** The main tables and their keys:

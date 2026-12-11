@@ -84,7 +84,7 @@ async def list_chats(
 
 @router.get("/chats/{chat_id}", response_model=ChatDetailOut)
 async def get_chat(
-    chat_id: int,
+    chat_id: str,
     session: AsyncSession = Depends(get_session),
     user: User = Depends(current_user),
 ) -> ChatDetailOut:
@@ -103,7 +103,7 @@ async def get_chat(
 
 @router.delete("/chats/{chat_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_chat(
-    chat_id: int,
+    chat_id: str,
     session: AsyncSession = Depends(get_session),
     user: User = Depends(current_user),
 ) -> None:

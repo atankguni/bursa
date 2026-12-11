@@ -103,7 +103,7 @@ async def send_alert_emails(now: datetime | None = None) -> int:
                 .order_by(AlertEvent.triggered_at, AlertEvent.id)
             )
         ).scalars().all()
-        by_user: dict[int, list[AlertEvent]] = defaultdict(list)
+        by_user: dict[str, list[AlertEvent]] = defaultdict(list)
         for event in pending:
             by_user[event.user_id].append(event)
         if not by_user:

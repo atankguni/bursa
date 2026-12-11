@@ -57,7 +57,7 @@ def max_drawdown(growth_pct: list[float]) -> float | None:
     return round(worst * 100, 2)
 
 
-async def portfolio_risk(session: AsyncSession, user_id: int) -> PortfolioRiskOut:
+async def portfolio_risk(session: AsyncSession, user_id: str) -> PortfolioRiskOut:
     totals, holdings = await build_portfolio(session, user_id)
     tickers = [h.ticker for h in holdings]
 

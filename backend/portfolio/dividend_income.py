@@ -38,7 +38,7 @@ def month_window(today: date) -> tuple[list[str], date, date]:
     return keys, first, last
 
 
-async def dividend_income_by_month(session: AsyncSession, user_id: int) -> DividendIncomeOut:
+async def dividend_income_by_month(session: AsyncSession, user_id: str) -> DividendIncomeOut:
     today = local_today()
     keys, first, last = month_window(today)
     rate = (await get_trading_costs(session, user_id)).dividend_tax_pct / 100

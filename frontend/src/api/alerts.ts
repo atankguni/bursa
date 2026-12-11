@@ -27,12 +27,12 @@ export async function addPolicyAlertsForMine(): Promise<PolicyForMine> {
   return data
 }
 
-export async function toggleAlert(id: number): Promise<Alert> {
+export async function toggleAlert(id: string): Promise<Alert> {
   const { data } = await api.post<Alert>(`/api/alerts/${id}/toggle`)
   return data
 }
 
-export async function deleteAlert(id: number): Promise<void> {
+export async function deleteAlert(id: string): Promise<void> {
   await api.delete(`/api/alerts/${id}`)
 }
 

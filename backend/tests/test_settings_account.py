@@ -33,7 +33,7 @@ def outbox(monkeypatch):
     return sent
 
 
-async def _kinds(user_id: int) -> list[str]:
+async def _kinds(user_id: str) -> list[str]:
     async with AsyncSessionLocal() as s:
         return list((await s.execute(
             select(SecurityEvent.kind).where(SecurityEvent.user_id == user_id)
@@ -81,7 +81,7 @@ def test_in_quiet_hours(start, end, now, quiet):
 
 
 # --- alert emails --------------------------------------------------------------
-async def _price_alert(user_id: int) -> None:
+async def _price_alert(user_id: str) -> None:
     async with AsyncSessionLocal() as s:
         await add_daily_bars(s, [
             {"ticker": "BBCA", "day": date(2026, 10, d),

@@ -33,7 +33,7 @@ class ToolContext:
     """What a tool may use: the DB session and who is asking (their style)."""
 
     session: AsyncSession
-    user_id: int
+    user_id: str
     style: InvestingStyle
 
 

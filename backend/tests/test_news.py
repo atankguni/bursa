@@ -185,7 +185,7 @@ async def _seed_news():
     ])
 
 
-async def _watch(user_id: int, ticker: str) -> None:
+async def _watch(user_id: str, ticker: str) -> None:
     async with AsyncSessionLocal() as s:
         s.add(Watchlist(user_id=user_id, ticker=ticker))
         await s.commit()

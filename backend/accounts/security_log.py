@@ -24,7 +24,7 @@ from clock import utcnow
 
 async def record(
     session: AsyncSession,
-    user_id: int,
+    user_id: str,
     kind: SecurityEventKind,
     *,
     ip: str | None,
@@ -43,7 +43,7 @@ async def record(
     await session.commit()
 
 
-async def is_new_device(session: AsyncSession, user_id: int, device_hash: str) -> bool:
+async def is_new_device(session: AsyncSession, user_id: str, device_hash: str) -> bool:
     """True when the account signed in before, but never from this browser."""
     signed_in = SecurityEvent.user_id == user_id, SecurityEvent.kind == "sign_in"
     if (await session.execute(select(SecurityEvent.id).where(*signed_in).limit(1))).first() is None:
@@ -64,7 +64,7 @@ def _out(event: SecurityEvent) -> SecurityEventOut:
     )
 
 
-async def recent(session: AsyncSession, user_id: int, limit: int) -> list[SecurityEventOut]:
+async def recent(session: AsyncSession, user_id: str, limit: int) -> list[SecurityEventOut]:
     rows = await session.execute(
         select(SecurityEvent)
         .where(SecurityEvent.user_id == user_id)

@@ -56,7 +56,7 @@ class TransactionIn(Schema):
 class TransactionOut(Schema):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: str
     ticker: str
     side: TradeSide
     kind: TransactionKind = "trade"
@@ -283,7 +283,7 @@ class CashMovementIn(Schema):
 class CashMovementOut(Schema):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: str
     kind: CashKind
     amount: float
     day: date

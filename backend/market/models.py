@@ -23,7 +23,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from database import Base
-from db.columns import created_at_column, stock_fk, updated_at_column
+from db.columns import created_at_column, id_column, stock_fk, updated_at_column
 from db.types import UTCDateTime, one_of
 from market.schemas import FundamentalSource, SyncJob
 
@@ -174,7 +174,7 @@ class Fundamental(Base):
         one_of("source", FundamentalSource),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    id: Mapped[str] = id_column()
     ticker: Mapped[str] = stock_fk()
     fiscal_year: Mapped[int] = mapped_column(Integer, nullable=False)
     financial_currency: Mapped[str] = mapped_column(String(8), nullable=False)

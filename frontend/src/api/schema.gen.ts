@@ -2070,7 +2070,7 @@ export interface components {
       /** Device */
       device: string
       /** Id */
-      id: number
+      id: string
       /** Ip */
       ip: string | null
       /**
@@ -2104,7 +2104,7 @@ export interface components {
       /** User Email */
       user_email: string
       /** User Id */
-      user_id: number
+      user_id: string
       /** User Name */
       user_name: string
     }
@@ -2122,7 +2122,7 @@ export interface components {
       created_at: string
       data_dates: components['schemas']['DataDates']
       /** Id */
-      id: number
+      id: string
       /** Model */
       model: string
       /** Name */
@@ -2199,9 +2199,9 @@ export interface components {
     /** AlertEventOut */
     AlertEventOut: {
       /** Alert Id */
-      alert_id: number
+      alert_id: string
       /** Id */
-      id: number
+      id: string
       /** Message */
       message: string
       /** Ticker */
@@ -2244,7 +2244,7 @@ export interface components {
        */
       created_at: string
       /** Id */
-      id: number
+      id: string
       /** Last Triggered At */
       last_triggered_at: string | null
       /** Threshold */
@@ -2271,7 +2271,7 @@ export interface components {
      */
     AssistantChatIn: {
       /** Chat Id */
-      chat_id?: number | null
+      chat_id?: string | null
       /** Context */
       context?: string | null
       /** Messages */
@@ -2280,7 +2280,7 @@ export interface components {
     /** AssistantChatOut */
     AssistantChatOut: {
       /** Chat Id */
-      chat_id: number | null
+      chat_id: string | null
       /** Model */
       model: string
       /**
@@ -2396,7 +2396,7 @@ export interface components {
        */
       day: string
       /** Id */
-      id: number
+      id: string
       /**
        * Kind
        * @enum {string}
@@ -2498,7 +2498,7 @@ export interface components {
        */
       created_at: string
       /** Id */
-      id: number
+      id: string
       /** Messages */
       messages: components['schemas']['ChatMessageOut'][]
       /** Title */
@@ -2534,7 +2534,7 @@ export interface components {
        */
       created_at: string
       /** Id */
-      id: number
+      id: string
       /** Title */
       title: string
       /**
@@ -3592,7 +3592,7 @@ export interface components {
       /** Has 2Fa */
       has_2fa: boolean
       /** Id */
-      id: number
+      id: string
       /**
        * Locked
        * @default false
@@ -3632,7 +3632,7 @@ export interface components {
     NewsItem: {
       explanation: components['schemas']['Explanation'] | null
       /** Id */
-      id: number
+      id: string
       /**
        * Policy Kinds
        * @default []
@@ -3746,7 +3746,7 @@ export interface components {
        */
       created_at: string
       /** Id */
-      id: number
+      id: string
       /** Index 1M */
       index_1m: number | null
       /** Last */
@@ -3800,7 +3800,7 @@ export interface components {
        */
       expires_at: string
       /** Id */
-      id: number
+      id: string
       /**
        * Role
        * @enum {string}
@@ -4392,7 +4392,7 @@ export interface components {
       /** Device */
       device: string
       /** Id */
-      id: number
+      id: string
       /** Ip */
       ip: string | null
       /**
@@ -4436,7 +4436,7 @@ export interface components {
       /** Device */
       device: string
       /** Id */
-      id: number
+      id: string
       /** Ip */
       ip: string | null
       /**
@@ -4917,7 +4917,7 @@ export interface components {
       /** Fees */
       fees: number
       /** Id */
-      id: number
+      id: string
       /**
        * Kind
        * @default trade
@@ -5011,7 +5011,7 @@ export interface components {
       /** Has 2Fa */
       has_2fa: boolean
       /** Id */
-      id: number
+      id: string
       /** Is Active */
       is_active: boolean
       /** Last Login At */
@@ -5517,7 +5517,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        invite_id: number
+        invite_id: string
       }
       cookie?: never
     }
@@ -5586,7 +5586,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        user_id: number
+        user_id: string
       }
       cookie?: never
     }
@@ -5615,7 +5615,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        user_id: number
+        user_id: string
       }
       cookie?: never
     }
@@ -5650,7 +5650,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        user_id: number
+        user_id: string
       }
       cookie?: never
     }
@@ -5681,7 +5681,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        user_id: number
+        user_id: string
       }
       cookie?: never
     }
@@ -5972,7 +5972,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        alert_id: number
+        alert_id: string
       }
       cookie?: never
     }
@@ -6001,7 +6001,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        alert_id: number
+        alert_id: string
       }
       cookie?: never
     }
@@ -6103,7 +6103,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        chat_id: number
+        chat_id: string
       }
       cookie?: never
     }
@@ -6134,7 +6134,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        chat_id: number
+        chat_id: string
       }
       cookie?: never
     }
@@ -6842,7 +6842,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        session_id: number
+        session_id: string
       }
       cookie?: never
     }
@@ -7414,7 +7414,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        article_id: number
+        article_id: string
       }
       cookie?: never
     }
@@ -7518,7 +7518,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        movement_id: number
+        movement_id: string
       }
       cookie?: never
     }
@@ -7806,7 +7806,7 @@ export interface operations {
       query?: never
       header?: never
       path: {
-        tx_id: number
+        tx_id: string
       }
       cookie?: never
     }

@@ -13,7 +13,7 @@ SPLITS = {"X": [(date(2026, 3, 1), 2.0)]}  # 1:2 split after the 2025 year-end
 def T(side, raw_qty, raw_price, fees, day, factor=2.0):
     """A trade in today's shares, recorded as `raw_qty` at `raw_price` before the split."""
     return AdjustedTx(
-        id=0, ticker="X", side=side, quantity=raw_qty * factor, price=raw_price / factor,
+        id="t", ticker="X", side=side, quantity=raw_qty * factor, price=raw_price / factor,
         fees=fees, trade_date=day, split_factor=factor,
     )
 

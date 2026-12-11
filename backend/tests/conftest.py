@@ -52,7 +52,7 @@ TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 
 async def make_user(
     email: str, role: str = "user", password: str = PASSWORD, totp: bool | None = None
-) -> int:
+) -> str:
     with_totp = role == "admin" if totp is None else totp
     async with AsyncSessionLocal() as s:
         user = User(email=email, name=email.split("@")[0], role=role,

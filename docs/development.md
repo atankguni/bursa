@@ -104,11 +104,25 @@ alembic check             # verifies the models and the database agree
 `make check` also catches a forgotten migration: `scripts/check_schema.py` migrates an
 empty database (SQLite and PostgreSQL) and fails if it differs from the models.
 
+On SQLite, `db/migrate.py` switches foreign keys off while migrating. Changing a table
+there rebuilds it (copy, drop, rename), and with foreign keys on, the drop would delete
+every row that references the table. Afterwards it runs `PRAGMA foreign_key_check`
+and switches them back on. The `alembic` command line opens its own connection, where
+foreign keys are off by default. `tests/test_migrate_fk.py` covers this.
+
+A table without a natural key gets `id: Mapped[str] = id_column()` (`db/columns.py`):
+a UUIDv7 stored as text. It's random, so ids can't be guessed or counted, and its
+first bits are the creation time, so rows sort in the order they were made. A column
+pointing at a user is `user_fk()`; any other reference is a `String(36)` foreign key.
+For a route with an id in its path, look the row up by id *and* the signed-in user,
+and add the route to `tests/test_ownership.py`, which fails until it's listed.
+
 Migrations live in `backend/migrations/versions/`, named by creation time (Jakarta):
-`20261023_0735_baseline_schema.py`. New ones get that name and a matching revision id
-(`20261023_073546`) automatically. Alembic runs them in the order of each file's
+`20261211_2044_baseline_schema.py`. New ones get that name and a matching revision id
+(`20261211_204442`) automatically. Alembic runs them in the order of each file's
 `down_revision`, not by name. The earlier migrations were squashed into that
-baseline on 2026-10-23.
+baseline on 2026-12-11, when the integer ids became UUIDs (and before that on
+2026-10-23).
 
 ### Converting an old database
 
@@ -123,17 +137,18 @@ Convert it into a new file (the old one is only read), then swap the files:
 docker compose stop backend worker
 docker compose run --rm --no-deps backend \
   python scripts/convert_db.py data/bursa.db data/bursa.converted.db
-mv backend/data/bursa.db backend/data/bursa.pre-squash.db   # keep as a backup
+mv backend/data/bursa.db backend/data/bursa.pre-uuid.db   # keep as a backup
 rm -f backend/data/bursa.db-wal backend/data/bursa.db-shm
 mv backend/data/bursa.converted.db backend/data/bursa.db
 docker compose start backend worker
 ```
 
-It strips `.JK` from stock codes, splits the price table into daily and intraday
-bars, moves sync timestamps to `sync_state` and preferences to `user_settings`, then
+It gives every integer id a UUIDv7 (in the old ids' order) and rewrites the columns
+that point at them, fills columns the old database lacked with their defaults, then
 compares row counts and runs SQLite's foreign-key and integrity checks; it stops
-with an error if anything doesn't match. The live database (1.17 M price rows) took
-about 30 s and shrank from 269 MB to 75 MB.
+with an error if anything doesn't match. The live database (1.5 M price rows) took
+about 6 s. A database from before the 2026-10-23 squash needs the earlier version of
+the script first (in git history before 2026-12-11).
 
 ### Signal backtest
 

@@ -24,7 +24,7 @@ from news.world import EVENT_LABELS, REACH
 HEADLINES = 5
 
 
-async def world_week(session: AsyncSession, user_id: int, days: int = 7) -> WorldWeek:
+async def world_week(session: AsyncSession, user_id: str, days: int = 7) -> WorldWeek:
     since = utcnow() - timedelta(days=days)
     rows = list((await session.execute(
         select(NewsArticle).where(NewsArticle.world_events != ",",

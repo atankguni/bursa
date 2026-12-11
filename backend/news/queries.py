@@ -30,17 +30,17 @@ from portfolio.holdings import build_portfolio
 from portfolio.models import Watchlist
 
 
-async def _holdings(session: AsyncSession, user_id: int) -> set[str]:
+async def _holdings(session: AsyncSession, user_id: str) -> set[str]:
     _, holdings = await build_portfolio(session, user_id)
     return {h.ticker for h in holdings}
 
 
-async def _watchlist(session: AsyncSession, user_id: int) -> set[str]:
+async def _watchlist(session: AsyncSession, user_id: str) -> set[str]:
     rows = await session.execute(select(Watchlist.ticker).where(Watchlist.user_id == user_id))
     return set(rows.scalars().all())
 
 
-async def scope_tickers(session: AsyncSession, user_id: int, scope: Scope) -> set[str] | None:
+async def scope_tickers(session: AsyncSession, user_id: str, scope: Scope) -> set[str] | None:
     """The stocks a scope covers (None: all news)."""
     if scope == "all":
         return None
@@ -51,7 +51,7 @@ async def scope_tickers(session: AsyncSession, user_id: int, scope: Scope) -> se
 
 async def to_items(session: AsyncSession, rows: list[NewsArticle]) -> list[NewsItem]:
     ids = [a.id for a in rows]
-    mentions: dict[int, list[str]] = {}
+    mentions: dict[str, list[str]] = {}
     if ids:
         for article_id, ticker in (
             await session.execute(

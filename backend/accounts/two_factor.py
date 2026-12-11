@@ -114,11 +114,11 @@ def _normalize_recovery(code: str) -> str:
     return "".join(ch for ch in code.upper() if ch.isalnum())
 
 
-def _recovery_hash(user_id: int, code: str) -> str:
+def _recovery_hash(user_id: str, code: str) -> str:
     return crypto.keyed_hash(f"{user_id}:{_normalize_recovery(code)}", "recovery")
 
 
-def _email_code_hash(challenge_id: int, code: str) -> str:
+def _email_code_hash(challenge_id: str, code: str) -> str:
     return crypto.keyed_hash(f"{challenge_id}:{_digits(code)}", "email-code")
 
 
@@ -136,7 +136,7 @@ async def replace_recovery_codes(session: AsyncSession, user: User) -> list[str]
     return codes
 
 
-async def recovery_codes_left(session: AsyncSession, user_id: int) -> int:
+async def recovery_codes_left(session: AsyncSession, user_id: str) -> int:
     return (await session.execute(
         select(func.count()).select_from(RecoveryCode)
         .where(RecoveryCode.user_id == user_id, RecoveryCode.used_at.is_(None))
@@ -345,12 +345,12 @@ async def is_trusted(session: AsyncSession, user: User, raw: str | None) -> bool
     return found is not None
 
 
-async def forget_devices(session: AsyncSession, user_id: int) -> int:
+async def forget_devices(session: AsyncSession, user_id: str) -> int:
     result = await session.execute(delete(TrustedDevice).where(TrustedDevice.user_id == user_id))
     return cast(CursorResult[Any], result).rowcount or 0
 
 
-async def trusted_device_count(session: AsyncSession, user_id: int) -> int:
+async def trusted_device_count(session: AsyncSession, user_id: str) -> int:
     return (await session.execute(
         select(func.count()).select_from(TrustedDevice).where(
             TrustedDevice.user_id == user_id, TrustedDevice.expires_at > utcnow()

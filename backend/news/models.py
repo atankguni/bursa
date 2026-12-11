@@ -12,7 +12,7 @@ from sqlalchemy import JSON, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from database import Base
-from db.columns import created_at_column, stock_fk
+from db.columns import created_at_column, id_column, stock_fk
 from db.types import UTCDateTime, one_of
 from news.schemas import NewsSource
 
@@ -24,7 +24,7 @@ class NewsArticle(Base):
         Index("ix_news_articles_published_at", "published_at"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    id: Mapped[str] = id_column()
     source: Mapped[NewsSource] = mapped_column(String(16), nullable=False)
     url: Mapped[str] = mapped_column(String(500), nullable=False, unique=True)
     title: Mapped[str] = mapped_column(String(300), nullable=False)
@@ -55,7 +55,7 @@ class NewsMention(Base):
 
     __tablename__ = "news_mentions"
 
-    article_id: Mapped[int] = mapped_column(
-        ForeignKey("news_articles.id", ondelete="CASCADE"), primary_key=True
+    article_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("news_articles.id", ondelete="CASCADE"), primary_key=True
     )
     ticker: Mapped[str] = stock_fk(primary_key=True, index=True)

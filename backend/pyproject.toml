@@ -73,6 +73,7 @@ ignore = [
 "typings/**" = ["TID251"]  # the stubs describe them
 "assistant/providers/*.py" = ["ANN401"]
 "db/maintenance.py" = ["ANN401"]
+"scripts/convert_db.py" = ["ANN401"]  # raw rows of the old database
 "migrations/**" = ["ANN401"]  # Alembic hook signatures
 "migrations/versions/*.py" = ["E501"]  # generated; long constraint strings
 

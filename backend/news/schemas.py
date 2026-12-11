@@ -93,7 +93,7 @@ class Explanation(Schema):
 
 
 class NewsItem(Schema):
-    id: int
+    id: str
     source: NewsSource
     source_name: str
     url: str

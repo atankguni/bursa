@@ -21,24 +21,24 @@ export async function fetchUsers(): Promise<AdminUser[]> {
 }
 
 export async function updateUser(
-  id: number,
+  id: string,
   patch: Partial<Pick<AdminUser, 'role' | 'is_active'>>,
 ): Promise<AdminUser> {
   const { data } = await api.patch<AdminUser>(`/api/admin/users/${id}`, patch)
   return data
 }
 
-export async function deleteUser(id: number): Promise<void> {
+export async function deleteUser(id: string): Promise<void> {
   await api.delete(`/api/admin/users/${id}`)
 }
 
-export async function createResetLink(id: number): Promise<OneTimeLink> {
+export async function createResetLink(id: string): Promise<OneTimeLink> {
   const { data } = await api.post<OneTimeLink>(`/api/admin/users/${id}/reset-link`)
   return data
 }
 
 /** Turn off a user's 2FA (they lost their phone and recovery codes). */
-export async function resetTwoFactor(id: number): Promise<AdminUser> {
+export async function resetTwoFactor(id: string): Promise<AdminUser> {
   const { data } = await api.post<AdminUser>(`/api/admin/users/${id}/reset-2fa`)
   return data
 }
@@ -53,6 +53,6 @@ export async function createInvite(email: string, role: Role): Promise<OneTimeLi
   return data
 }
 
-export async function revokeInvite(id: number): Promise<void> {
+export async function revokeInvite(id: string): Promise<void> {
   await api.delete(`/api/admin/invites/${id}`)
 }

@@ -30,7 +30,7 @@ from mail.templates import layout
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 
 
-async def _user(session: AsyncSession, user_id: int) -> User:
+async def _user(session: AsyncSession, user_id: str) -> User:
     user = await session.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
@@ -51,7 +51,7 @@ async def list_users(session: AsyncSession = Depends(get_session)) -> list[UserO
 
 @router.patch("/users/{user_id}", response_model=UserOut)
 async def update_user(
-    user_id: int, payload: UserUpdateIn, request: Request,
+    user_id: str, payload: UserUpdateIn, request: Request,
     session: AsyncSession = Depends(get_session), me: User = Depends(require_admin),
 ) -> UserOut:
     """Change role or disable/enable an account (disabling signs it out)."""
@@ -78,7 +78,7 @@ async def update_user(
 
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(
-    user_id: int, session: AsyncSession = Depends(get_session), me: User = Depends(require_admin),
+    user_id: str, session: AsyncSession = Depends(get_session), me: User = Depends(require_admin),
 ) -> Response:
     """Delete an account and everything it owns (watchlist, portfolio, alerts)."""
     user = await _user(session, user_id)
@@ -92,7 +92,7 @@ async def delete_user(
 
 @router.post("/users/{user_id}/reset-link", response_model=LinkOut)
 async def reset_link(
-    user_id: int, request: Request,
+    user_id: str, request: Request,
     session: AsyncSession = Depends(get_session), me: User = Depends(require_admin),
 ) -> LinkOut:
     """A one-time password reset link for someone who forgot theirs."""
@@ -107,7 +107,7 @@ async def reset_link(
 
 @router.post("/users/{user_id}/reset-2fa", response_model=UserOut)
 async def reset_two_factor(
-    user_id: int, request: Request,
+    user_id: str, request: Request,
     session: AsyncSession = Depends(get_session), me: User = Depends(require_admin),
 ) -> UserOut:
     """For someone who lost their phone and recovery codes: turn their 2FA off so
@@ -173,7 +173,7 @@ async def create_invite(
 
 
 @router.delete("/invites/{invite_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def revoke_invite(invite_id: int, session: AsyncSession = Depends(get_session)) -> Response:
+async def revoke_invite(invite_id: str, session: AsyncSession = Depends(get_session)) -> Response:
     await session.execute(
         delete(Invite).where(Invite.id == invite_id, Invite.accepted_at.is_(None))
     )

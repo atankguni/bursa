@@ -118,7 +118,7 @@ export async function fetchSessions(): Promise<SignedInSession[]> {
   return data
 }
 
-export async function revokeSession(id: number): Promise<void> {
+export async function revokeSession(id: string): Promise<void> {
   await api.delete(`/api/auth/sessions/${id}`)
 }
 

@@ -34,7 +34,7 @@ type SplitMap = dict[str, list[tuple[date, float]]]
 class AdjustedTx:
     """A transaction expressed in today's (post-split) shares."""
 
-    id: int
+    id: str
     ticker: str
     side: str
     quantity: float
@@ -83,7 +83,7 @@ def adjust(txs: Sequence[Transaction], splits: SplitMap) -> list[AdjustedTx]:
 
 
 async def adjusted_transactions(
-    session: AsyncSession, user_id: int, ticker: str | None = None
+    session: AsyncSession, user_id: str, ticker: str | None = None
 ) -> list[AdjustedTx]:
     """A user's transactions (all, or one ticker's) in trade order, split-adjusted."""
     stmt = (

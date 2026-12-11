@@ -30,7 +30,7 @@ export async function addTransaction(input: TransactionInput): Promise<Transacti
   return data
 }
 
-export async function deleteTransaction(id: number): Promise<void> {
+export async function deleteTransaction(id: string): Promise<void> {
   await api.delete(`/api/portfolio/transactions/${id}`)
 }
 
@@ -77,7 +77,7 @@ export async function addCashMovement(input: CashMovementInput): Promise<CashMov
   return data
 }
 
-export async function deleteCashMovement(id: number): Promise<void> {
+export async function deleteCashMovement(id: string): Promise<void> {
   await api.delete(`/api/portfolio/cash/${id}`)
 }
 

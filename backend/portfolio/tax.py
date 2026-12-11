@@ -235,7 +235,7 @@ async def _ensure_dividends(session: AsyncSession, tickers: Sequence[str]) -> No
             log.warning("Dividend history fetch failed for %s: %s", t, exc)
 
 
-async def tax_summary(session: AsyncSession, user_id: int, year: int) -> TaxSummaryOut:
+async def tax_summary(session: AsyncSession, user_id: str, year: int) -> TaxSummaryOut:
     today = local_today()
     end = year_end(year, today)
     txs = await adjusted_transactions(session, user_id)

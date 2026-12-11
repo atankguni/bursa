@@ -45,7 +45,7 @@ router = APIRouter(prefix="/api/portfolio", tags=["portfolio"])
 BONUS_SPLIT_WINDOW = timedelta(days=45)
 
 
-async def _held_quantity(session: AsyncSession, user_id: int, ticker: str) -> float:
+async def _held_quantity(session: AsyncSession, user_id: str, ticker: str) -> float:
     """Shares held now, in post-split terms (what a new sell is entered in)."""
     txs = await adjusted_transactions(session, user_id, ticker)
     return sum(t.quantity if t.side == "buy" else -t.quantity for t in txs)
@@ -135,13 +135,14 @@ async def add_transaction(
 
 @router.delete("/transactions/{tx_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_transaction(
-    tx_id: int,
+    tx_id: str,
     session: AsyncSession = Depends(get_session),
     user: User = Depends(current_user),
 ) -> Response:
     tx = (
         await session.execute(
-            select(Transaction).where(Transaction.id == tx_id, Transaction.user_id == user.id)
+            select(Transaction).where(Transaction.id == tx_id,
+                                      Transaction.user_id == user.id)
         )
     ).scalar_one_or_none()
     if tx is None:
@@ -231,7 +232,7 @@ async def add_cash_movement(
 
 @router.delete("/cash/{movement_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_cash_movement(
-    movement_id: int,
+    movement_id: str,
     session: AsyncSession = Depends(get_session),
     user: User = Depends(current_user),
 ) -> Response:

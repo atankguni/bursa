@@ -172,7 +172,7 @@ Role = Literal["user", "admin"]
 class MeOut(Schema):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: str
     email: str
     name: str
     role: Role
@@ -292,7 +292,7 @@ class ResetPasswordIn(Schema):
 class UserOut(Schema):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: str
     email: str
     name: str
     role: Role
@@ -315,7 +315,7 @@ class InviteIn(Schema):
 class PendingInviteOut(Schema):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: str
     email: str
     role: Role
     created_at: datetime
@@ -333,7 +333,7 @@ class LinkOut(Schema):
 # Signed-in devices and account activity
 # --------------------------------------------------------------------------- #
 class SessionOut(Schema):
-    id: int
+    id: str
     device: str  # "Chrome on macOS"
     ip: str | None
     created_at: datetime  # signed in
@@ -342,7 +342,7 @@ class SessionOut(Schema):
 
 
 class SecurityEventOut(Schema):
-    id: int
+    id: str
     kind: SecurityEventKind
     at: datetime
     ip: str | None
@@ -352,7 +352,7 @@ class SecurityEventOut(Schema):
 
 
 class AdminSecurityEventOut(SecurityEventOut):
-    user_id: int
+    user_id: str
     user_name: str
     user_email: str
 

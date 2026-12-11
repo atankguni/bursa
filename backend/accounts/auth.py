@@ -280,7 +280,7 @@ async def revoke_session(session: AsyncSession, raw: str) -> None:
 
 
 async def revoke_sessions(
-    session: AsyncSession, user_id: int, keep_raw: str | None = None
+    session: AsyncSession, user_id: str, keep_raw: str | None = None
 ) -> int:
     """Sign a user out everywhere (optionally except the current browser); how many."""
     stmt = delete(UserSession).where(UserSession.user_id == user_id)
@@ -387,7 +387,7 @@ async def active_admins(session: AsyncSession) -> int:
 # Invites
 # --------------------------------------------------------------------------- #
 async def create_invite(
-    session: AsyncSession, email: str, role: Role, invited_by: int | None
+    session: AsyncSession, email: str, role: Role, invited_by: str | None
 ) -> str:
     """A fresh invite for `email` (earlier unused ones are replaced). Returns the raw token."""
     email = normalize_email(email)

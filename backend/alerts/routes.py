@@ -131,7 +131,7 @@ async def policy_for_mine(
 
 @router.post("/{alert_id}/toggle", response_model=AlertOut)
 async def toggle_alert(
-    alert_id: int,
+    alert_id: str,
     session: AsyncSession = Depends(get_session),
     user: User = Depends(current_user),
 ) -> AlertOut:
@@ -150,7 +150,7 @@ async def toggle_alert(
 
 @router.delete("/{alert_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_alert(
-    alert_id: int,
+    alert_id: str,
     session: AsyncSession = Depends(get_session),
     user: User = Depends(current_user),
 ) -> Response:

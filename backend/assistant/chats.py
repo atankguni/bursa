@@ -34,7 +34,7 @@ def title_for(question: str) -> str:
     return text if len(text) <= TITLE_LENGTH else text[: TITLE_LENGTH - 1].rstrip() + "…"
 
 
-async def list_chats(session: AsyncSession, user_id: int, limit: int = 100) -> list[AssistantChat]:
+async def list_chats(session: AsyncSession, user_id: str, limit: int = 100) -> list[AssistantChat]:
     """The user's chats, most recently used first."""
     rows = await session.execute(
         select(AssistantChat)
@@ -45,7 +45,7 @@ async def list_chats(session: AsyncSession, user_id: int, limit: int = 100) -> l
     return list(rows.scalars())
 
 
-async def get_chat(session: AsyncSession, user_id: int, chat_id: int) -> AssistantChat | None:
+async def get_chat(session: AsyncSession, user_id: str, chat_id: str) -> AssistantChat | None:
     """One of the user's own chats, unless it expired."""
     return (
         await session.execute(
@@ -58,7 +58,7 @@ async def get_chat(session: AsyncSession, user_id: int, chat_id: int) -> Assista
     ).scalar_one_or_none()
 
 
-async def chat_messages(session: AsyncSession, chat_id: int) -> list[ChatMessage]:
+async def chat_messages(session: AsyncSession, chat_id: str) -> list[ChatMessage]:
     rows = await session.execute(
         select(ChatMessage).where(ChatMessage.chat_id == chat_id).order_by(ChatMessage.id)
     )
@@ -67,12 +67,12 @@ async def chat_messages(session: AsyncSession, chat_id: int) -> list[ChatMessage
 
 async def save_exchange(
     session: AsyncSession,
-    user_id: int,
-    chat_id: int | None,
+    user_id: str,
+    chat_id: str | None,
     question: str,
     reply: str,
     tools_used: list[str],
-) -> int:
+) -> str:
     """Append a question and its answer, and return the chat's id. A missing,
     foreign or expired `chat_id` (e.g. deleted on another device) starts a new chat."""
     now = _now()
@@ -95,7 +95,7 @@ async def save_exchange(
     return chat.id
 
 
-async def _delete(session: AsyncSession, chat_ids: list[int]) -> int:
+async def _delete(session: AsyncSession, chat_ids: list[str]) -> int:
     # Messages first: not every database enforces ON DELETE CASCADE the same way.
     if not chat_ids:
         return 0
@@ -104,7 +104,7 @@ async def _delete(session: AsyncSession, chat_ids: list[int]) -> int:
     return len(chat_ids)
 
 
-async def delete_chat(session: AsyncSession, user_id: int, chat_id: int) -> bool:
+async def delete_chat(session: AsyncSession, user_id: str, chat_id: str) -> bool:
     ids = list(
         (
             await session.execute(
@@ -119,7 +119,7 @@ async def delete_chat(session: AsyncSession, user_id: int, chat_id: int) -> bool
     return removed > 0
 
 
-async def delete_all_chats(session: AsyncSession, user_id: int) -> int:
+async def delete_all_chats(session: AsyncSession, user_id: str) -> int:
     """Delete every chat of the user. The caller commits."""
     ids = list(
         (

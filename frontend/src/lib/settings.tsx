@@ -135,10 +135,10 @@ function readOwner(): string | null {
   }
 }
 
-function writeOwner(userId: number | null) {
+function writeOwner(userId: string | null) {
   try {
     if (userId === null) window.localStorage.removeItem(OWNER_KEY)
-    else window.localStorage.setItem(OWNER_KEY, String(userId))
+    else window.localStorage.setItem(OWNER_KEY, userId)
   } catch {
     /* ignore */
   }
@@ -329,7 +329,7 @@ function useAccountSync(
   })
   // The user whose saved settings are applied; saving waits for it so this
   // browser's copy never overwrites the account's before it has loaded.
-  const syncedFor = useRef<number | null>(null)
+  const syncedFor = useRef<string | null>(null)
   const changed = useRef(false)
   const latest = useRef(settings)
   useLayoutEffect(() => {
@@ -363,7 +363,7 @@ function useAccountSync(
     if (prefs.display) {
       const display = prefs.display
       setSettings((s) => ({ ...s, ...display }))
-    } else if (owner === null || owner === String(user.id)) {
+    } else if (owner === null || owner === user.id) {
       void save(accountPart(latest.current)) // first time: keep what this browser had
     } else {
       // This browser's copy belongs to someone else: start from the defaults.
